@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Thermal Hostel - Web Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-[#0b0f19] text-slate-200 font-sans min-h-screen md:h-screen flex flex-col md:flex-row md:overflow-hidden">
+
+    <!-- LEFT SIDEBAR: LIVE DATA, CLASSIFICATION & NAVIGATION -->
+    <aside class="w-full md:w-[420px] bg-[#111827] border-b md:border-b-0 md:border-r border-slate-800 flex flex-col shrink-0 overflow-y-auto">
+        <!-- Brand Header -->
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-indigo-600/20 rounded-xl border border-indigo-500/30 text-indigo-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-100 text-sm tracking-wide">Smart Thermal Hostel</h1>
+                    <p class="text-xs text-indigo-400 font-medium">Web Dashboard &amp; AI Advisor</p>
+                </div>
+            </div>
+            <button onclick="clearChat()" class="p-2 text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-800 rounded-lg transition text-xs flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                New
+            </button>
+        </div>
+
+        <!-- Live Data + Classification Side-by-Side -->
+        <div class="p-4 border-b border-slate-800/80 bg-slate-900/40">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Live Data</span>
+                <span id="liveBadge" class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full mr-1.5 animate-pulse"></span>
+                    Auto-Sync
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Real-Time Sensor Values -->
+                <div class="space-y-2 text-xs">
+                    <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/60">
+                        <p class="text-slate-400 text-[11px]">Room Temperature</p>
+                        <p class="text-amber-400 font-bold text-base mt-0.5" id="stat-temp">--°C</p>
+                    </div>
+                    <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/60">
+                        <p class="text-slate-400 text-[11px]">Humidity</p>
+                        <p class="text-cyan-400 font-bold text-base mt-0.5" id="stat-humidity">--%</p>
+                    </div>
+                    <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/60">
+                        <p class="text-slate-400 text-[11px]">Heat Index</p>
+                        <p class="text-rose-400 font-bold text-base mt-0.5" id="stat-hi">--°C</p>
+                    </div>
+                </div>
+
+                <!-- Classification Range (Room Temperature °C Scale) -->
+                <div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700/60 flex flex-col justify-between text-xs">
+                    <div>
+                        <p class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">Classification</p>
+                        <div class="mb-2.5 px-2.5 py-1.5 rounded-md bg-slate-900/90 border border-slate-700">
+                            <span class="text-[10px] text-slate-400 block">Current Condition</span>
+                            <span id="stat-class" class="font-bold text-sm text-amber-300">Loading...</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mb-1.5">Room Temp (°C) Range:</p>
+                        <div class="space-y-1.5 text-[11px]">
+                            <div id="range-cold" class="p-1.5 rounded border border-sky-500/20 bg-sky-500/5 text-sky-300">
+                                <span class="font-semibold">Cold:</span> &lt; 24.0°C
+                            </div>
+                            <div id="range-comfortable" class="p-1.5 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-300">
+                                <span class="font-semibold">Comfortable:</span> 24.0°C to &lt; 28.0°C
+                            </div>
+                            <div id="range-warm" class="p-1.5 rounded border border-amber-500/20 bg-amber-500/5 text-amber-300">
+                                <span class="font-semibold">Warm:</span> 28.0°C to &lt; 34.0°C
+                            </div>
+                            <div id="range-hot" class="p-1.5 rounded border border-rose-500/20 bg-rose-500/5 text-rose-300">
+                                <span class="font-semibold">Hot:</span> &ge; 34.0°C
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDE PANEL NAVIGATION & TELEGRAM BOT LINK -->
+        <nav class="p-4 space-y-2 text-xs">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Dashboard Pages &amp; Tools</p>
+
+            <!-- Page 1: Chatbot Advisor -->
+            <button id="nav-chat" onclick="switchPage('chat')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-200 font-medium transition">
+                <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                    </svg>
+                    AI Thermal Chatbot
+                </span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Active</span>
+            </button>
+
+            <!-- Page 2: Future Prediction Graph (Ready for Teammate's Data) -->
+            <button id="nav-graph" onclick="switchPage('graph')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700/60 text-slate-300 font-medium transition">
+                <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                    </svg>
+                    Prediction Graph (Real vs Synthetic)
+                </span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">Pending Data</span>
+            </button>
+
+            <!-- External Link: Telegram Realtime Sensor Bot -->
+            <a href="https://t.me/thermalhostel_g13_bot" target="_blank" rel="noopener noreferrer"
+               title="Open @thermalhostel_g13_bot for real-time sensor readings"
+               class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 font-medium transition">
+                <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 text-sky-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                    </svg>
+                    Telegram Sensor Bot (@thermalhostel_g13_bot)
+                </span>
+                <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                </svg>
+            </a>
+        </nav>
+
+        <div class="flex-1"></div>
+
+        <div class="p-3 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
+            <span>Engine: FastAPI + DeepSeek</span>
+            <span class="text-indigo-400">Firebase Live</span>
+        </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col min-h-[70vh] md:h-full bg-[#0b0f19] overflow-hidden">
+
+        <!-- VIEW 1: CHATBOT SPACE -->
+        <div id="page-chat" class="flex-1 flex flex-col h-full overflow-hidden">
+            <header class="h-14 border-b border-slate-800 flex items-center justify-between px-6 bg-[#0e1422] shrink-0">
+                <div class="flex items-center space-x-2">
+                    <div class="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
+                    <h2 class="text-xs font-medium text-slate-300">Chatbot Space</h2>
+                </div>
+                <div class="text-xs text-slate-400">
+                    Backend: <code id="backendLabel" class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">http://127.0.0.1:8000</code>
+                </div>
+            </header>
+
+            <!-- Message Feed Container -->
+            <div id="chatFeed" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+                <div class="flex gap-3 max-w-3xl">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
+                    <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-200 leading-relaxed shadow-lg">
+                        <p class="font-semibold text-indigo-300 mb-1">Smart Thermal Advisor</p>
+                        Live Firebase room temperature, humidity, and heat index load automatically on the left. Ask me about your room temperature classification, comfort advice, or high-heat alerts.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Suggested Prompt Chips -->
+            <div class="px-6 py-2 flex flex-wrap gap-2 text-xs">
+                <button onclick="usePrompt('What should I do right now based on my current room temperature?')" class="bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition">
+                    What should I do right now?
+                </button>
+                <button onclick="usePrompt('Is the high-heat alert accurate right now based on the room temperature classification?')" class="bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition">
+                    Validate high-heat alert
+                </button>
+            </div>
+
+            <!-- Input Box Section -->
+            <div class="p-4 md:p-5 border-t border-slate-800/80 bg-[#0e1422]">
+                <form id="chatForm" onsubmit="sendMessage(event)" class="max-w-4xl mx-auto relative flex items-center">
+                    <input type="text" id="userInput" required placeholder="Ask about room temperature classification, study comfort, or alerts..."
+                           class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-3 pr-24 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition shadow-inner">
+                    <button type="submit" id="sendBtn" class="absolute right-2 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition flex items-center gap-1 shadow-md">
+                        <span>Send</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- VIEW 2: PREDICTION GRAPH PAGE (PLACEHOLDER UNTIL TEAMMATE PROVIDES DATA) -->
+        <div id="page-graph" class="hidden flex-1 flex flex-col h-full overflow-y-auto">
+            <header class="h-14 border-b border-slate-800 flex items-center justify-between px-6 bg-[#0e1422] shrink-0">
+                <div class="flex items-center space-x-2">
+                    <div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
+                    <h2 class="text-xs font-medium text-slate-300">Indoor Temperature Prediction Graph</h2>
+                </div>
+                <button onclick="switchPage('chat')" class="text-xs text-indigo-400 hover:text-indigo-300">
+                    &larr; Back to Chatbot
+                </button>
+            </header>
+
+            <div class="p-6 max-w-4xl w-full mx-auto space-y-4">
+                <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 text-center space-y-3">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-sm font-semibold text-slate-100">Real-Time vs. Synthetic Indoor Temperature Prediction</h3>
+                    <p class="text-xs text-slate-400 max-w-lg mx-auto leading-relaxed">
+                        This graph panel is reserved for comparing live Firebase indoor room temperature with your teammate's synthetic indoor prediction dataset. Once the prediction series is added to Firebase or the backend API, Chart.js can render the interactive curve right here.
+                    </p>
+                    <div class="pt-2 flex flex-wrap justify-center gap-3 text-[11px]">
+                        <span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-amber-300">Series 1: Live Firebase Indoor (°C)</span>
+                        <span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-indigo-300">Series 2: Synthetic Future Indoor (°C)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Replace with your deployed cloud URL (e.g. https://your-api.onrender.com) when hosting online
+        const BASE_URL = 'https://smart-thermal-hostel.onrender.com';
+        const LIVE_API_URL = `${BASE_URL}/live-data`;
+        const CHAT_API_URL = `${BASE_URL}/chat`;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const label = document.getElementById('backendLabel');
+            if (label) label.innerText = BASE_URL;
+            loadLiveData();
+            setInterval(loadLiveData, 30000);
+        });
+
+        function switchPage(page) {
+            const chatPage = document.getElementById('page-chat');
+            const graphPage = document.getElementById('page-graph');
+            const navChat = document.getElementById('nav-chat');
+            const navGraph = document.getElementById('nav-graph');
+
+            if (page === 'graph') {
+                chatPage.classList.add('hidden');
+                graphPage.classList.remove('hidden');
+                navGraph.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-200 font-medium transition";
+                navChat.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700/60 text-slate-300 font-medium transition";
+            } else {
+                graphPage.classList.add('hidden');
+                chatPage.classList.remove('hidden');
+                navChat.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-200 font-medium transition";
+                navGraph.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700/60 text-slate-300 font-medium transition";
+            }
+        }
+
+        function applySnapshotToUI(d) {
+            if (!d) return;
+            document.getElementById('stat-temp').innerText = `${d.temperature}°C`;
+            document.getElementById('stat-humidity').innerText = `${d.humidity}%`;
+            document.getElementById('stat-hi').innerText = `${d.heat_index}°C`;
+
+            const classEl = document.getElementById('stat-class');
+            classEl.innerText = d.classification;
+
+            document.getElementById('range-cold').className = "p-1.5 rounded border border-sky-500/20 bg-sky-500/5 text-sky-300";
+            document.getElementById('range-comfortable').className = "p-1.5 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-300";
+            document.getElementById('range-warm').className = "p-1.5 rounded border border-amber-500/20 bg-amber-500/5 text-amber-300";
+            document.getElementById('range-hot').className = "p-1.5 rounded border border-rose-500/20 bg-rose-500/5 text-rose-300";
+
+            if (d.classification === "Cold") {
+                classEl.className = "font-bold text-sm text-sky-400";
+                document.getElementById('range-cold').className = "p-1.5 rounded border border-sky-400 bg-sky-500/20 text-sky-200 font-semibold";
+            } else if (d.classification === "Comfortable") {
+                classEl.className = "font-bold text-sm text-emerald-400";
+                document.getElementById('range-comfortable').className = "p-1.5 rounded border border-emerald-400 bg-emerald-500/20 text-emerald-200 font-semibold";
+            } else if (d.classification === "Warm") {
+                classEl.className = "font-bold text-sm text-amber-400";
+                document.getElementById('range-warm').className = "p-1.5 rounded border border-amber-400 bg-amber-500/20 text-amber-200 font-semibold";
+            } else {
+                classEl.className = "font-bold text-sm text-rose-400";
+                document.getElementById('range-hot').className = "p-1.5 rounded border border-rose-400 bg-rose-500/20 text-rose-200 font-semibold";
+            }
+        }
+
+        async function loadLiveData() {
+            try {
+                const res = await fetch(LIVE_API_URL);
+                const result = await res.json();
+                if (res.ok && result.data) {
+                    applySnapshotToUI(result.data);
+                }
+            } catch (err) {
+                document.getElementById('stat-class').innerText = "Offline";
+            }
+        }
+
+        function usePrompt(text) {
+            document.getElementById('userInput').value = text;
+            document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+        }
+
+        function clearChat() {
+            document.getElementById('chatFeed').innerHTML = `
+                <div class="flex gap-3 max-w-3xl">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
+                    <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-200 leading-relaxed shadow-lg">
+                        <p class="font-semibold text-indigo-300 mb-1">Smart Thermal Advisor</p>
+                        New conversation started! Live sensor metrics remain synced on the left.
+                    </div>
+                </div>
+            `;
+            loadLiveData();
+        }
+
+        async function sendMessage(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('userInput');
+            const message = inputEl.value.trim();
+            if (!message) return;
+
+            const feed = document.getElementById('chatFeed');
+
+            feed.innerHTML += `
+                <div class="flex gap-3 max-w-3xl ml-auto justify-end">
+                    <div class="bg-indigo-600/90 border border-indigo-500/40 rounded-2xl p-4 text-xs text-white leading-relaxed shadow-lg">
+                        ${escapeHtml(message)}
+                    </div>
+                    <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center shrink-0 text-white font-bold text-xs">You</div>
+                </div>
+            `;
+            inputEl.value = '';
+            feed.scrollTop = feed.scrollHeight;
+
+            const loadingId = 'loading-' + Date.now();
+            feed.innerHTML += `
+                <div id="${loadingId}" class="flex gap-3 max-w-3xl">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
+                    <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-400 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-indigo-400 rounded-full animate-ping"></span>
+                        Fetching live Firebase data &amp; analyzing...
+                    </div>
+                </div>
+            `;
+            feed.scrollTop = feed.scrollHeight;
+
+            try {
+                const response = await fetch(CHAT_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_message: message })
+                });
+
+                const data = await response.json();
+                document.getElementById(loadingId).remove();
+
+                let botReply = "";
+                if (response.ok && data.advice) {
+                    botReply = data.advice;
+                    if (data.simulated_room_conditions) {
+                        applySnapshotToUI(data.simulated_room_conditions);
+                    }
+                } else if (data.detail) {
+                    botReply = `API Error: ${typeof data.detail === 'object' ? JSON.stringify(data.detail) : data.detail}`;
+                } else {
+                    botReply = "Received unexpected response from server.";
+                }
+
+                feed.innerHTML += `
+                    <div class="flex gap-3 max-w-3xl">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
+                        <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-200 leading-relaxed shadow-lg">
+                            <p class="font-semibold text-indigo-300 mb-1">Smart Thermal Advisor</p>
+                            ${escapeHtml(botReply).replace(/\n/g, '<br>')}
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                feed.innerHTML += `
+                    <div class="flex gap-3 max-w-3xl">
+                        <div class="w-8 h-8 rounded-lg bg-rose-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">!</div>
+                        <div class="bg-rose-950/40 border border-rose-800/60 rounded-2xl p-4 text-xs text-rose-200 leading-relaxed">
+                            <p class="font-semibold text-rose-400 mb-1">Connection Refused</p>
+                            Could not connect to FastAPI backend at <code>${CHAT_API_URL}</code>. Run <code>python -m uvicorn main:app --reload</code> locally or update <code>BASE_URL</code> to your Render URL.
+                        </div>
+                    </div>
+                `;
+            }
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.innerText = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
