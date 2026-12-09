@@ -21,6 +21,20 @@ FIREBASE_LIVE_URL = (
 )
 TELEGRAM_BOT_URL = "https://t.me/thermalhostel_g13_bot"
 
+# Languages the dashboard can request for chatbot replies.
+LANGUAGE_NAMES = {
+    "en": "English",
+    "ms": "Bahasa Melayu (Malay)",
+    "zh": "Simplified Chinese (简体中文)",
+}
+DEFAULT_LANGUAGE = "en"
+
+
+def resolve_language(code: str | None) -> str:
+    """Normalise values like 'ms', 'ms-MY', 'zh-CN' to a supported language code."""
+    base = (code or DEFAULT_LANGUAGE).strip().lower().split("-")[0]
+    return base if base in LANGUAGE_NAMES else DEFAULT_LANGUAGE
+
 
 def classify_heat_index(heat_index_c: float) -> str:
     if heat_index_c < 24.0:
@@ -195,6 +209,7 @@ def call_deepseek_chat(system_instruction: str, user_message: str) -> str:
 
 class ChatRequest(BaseModel):
     user_message: str
+    language: str = DEFAULT_LANGUAGE
 
 
 @app.get("/live-data")
@@ -212,6 +227,8 @@ async def chat_with_advisor(data: ChatRequest):
         env = fetch_environment_snapshot()
         indoor = env["indoor"]
         outdoor = env["outdoor"]
+        lang_code = resolve_language(data.language)
+        lang_name = LANGUAGE_NAMES[lang_code]
 
         system_instruction = (
             "You are the AI Study Environment Chatbot for the Smart Thermal Hostel project. "
@@ -229,7 +246,10 @@ async def chat_with_advisor(data: ChatRequest):
             "1. Classify both Indoor Room and Outdoor Environment strictly using their Heat Index (°C) and the scale above.\n"
             "2. Compare Indoor vs. Outdoor conditions and validate whether any high-heat Telegram alert is accurate or a false positive.\n"
             "3. Give clear, practical study and ventilation advice tailored to the user's question.\n"
-            "4. Write in clean plain text only. NEVER use markdown asterisks (**)."
+            "4. Write in clean plain text only. NEVER use markdown asterisks (**).\n"
+            f"5. Write your entire reply in {lang_name}, even if the user's message is in another language. "
+            "Keep the numeric values and units (°C, %) exactly as given. The classification names "
+            "(Cold, Comfortable, Warm, Hot) may be translated naturally into the reply language."
         )
 
         bot_reply = call_deepseek_chat(system_instruction, data.user_message)
@@ -238,6 +258,7 @@ async def chat_with_advisor(data: ChatRequest):
         return {
             "status": "success",
             "advice": clean_reply,
+            "language": lang_code,
             "simulated_room_conditions": env,
         }
     except Exception as e:
