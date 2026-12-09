@@ -28,7 +28,7 @@ DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions"
 TELEGRAM_BOT_URL = "https://t.me/thermalhostel_g13_bot"
 
 FIREBASE_NODES = {
-    FIREBASE_NODES = {
+
     "indoor_live": "/live_status.json",
     "outdoor_live": "/outdoor_live.json",
     "outdoor_logs": "/outdoor_logs.json",
