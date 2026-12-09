@@ -14,8 +14,8 @@
 </head>
 <body class="bg-[#0b0f19] text-slate-200 font-sans min-h-screen md:h-screen flex flex-col md:flex-row md:overflow-hidden">
 
-    <!-- LEFT SIDEBAR: LIVE DATA, CLASSIFICATION & NAVIGATION -->
-    <aside class="w-full md:w-[440px] bg-[#111827] border-b md:border-b-0 md:border-r border-slate-800 flex flex-col shrink-0 overflow-y-auto">
+    <!-- LEFT SIDEBAR: INDOOR vs OUTDOOR LIVE DATA, HEAT INDEX CLASSIFICATION & NAVIGATION -->
+    <aside class="w-full md:w-[450px] bg-[#111827] border-b md:border-b-0 md:border-r border-slate-800 flex flex-col shrink-0 overflow-y-auto">
         <!-- Brand Header -->
         <div class="p-4 border-b border-slate-800 flex items-center justify-between">
             <div class="flex items-center space-x-3">
@@ -35,66 +35,81 @@
             </button>
         </div>
 
-        <!-- Live Data + Indoor/Outdoor Classification -->
+        <!-- LIVE DATA: SEPARATED INDOOR ROOM & OUTDOOR SECTIONS -->
         <div class="p-4 border-b border-slate-800/80 bg-slate-900/40 space-y-3">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Live Data</span>
+                <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Live Environment Data</span>
                 <span id="liveBadge" class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full mr-1.5 animate-pulse"></span>
                     Auto-Sync
                 </span>
             </div>
 
-            <!-- Indoor & Outdoor Temperature Readings -->
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-                <div class="bg-slate-800/60 p-2.5 rounded-lg border border-amber-500/30">
-                    <p class="text-slate-400 text-[11px]">Indoor Temp</p>
-                    <p class="text-amber-400 font-bold text-base mt-0.5" id="stat-indoor-temp">--°C</p>
+            <!-- SECTION 1: INDOOR ROOM -->
+            <div class="bg-slate-800/40 p-3 rounded-xl border border-amber-500/30 space-y-2.5 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-amber-300 uppercase tracking-wider">Indoor Room</span>
+                    <span id="indoor-class-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-amber-300">
+                        Loading...
+                    </span>
                 </div>
-                <div class="bg-slate-800/60 p-2.5 rounded-lg border border-sky-500/30">
-                    <p class="text-slate-400 text-[11px]">Outdoor Temp</p>
-                    <p class="text-sky-400 font-bold text-base mt-0.5" id="stat-outdoor-temp">--°C</p>
-                </div>
-                <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/60">
-                    <p class="text-slate-400 text-[11px]">Humidity</p>
-                    <p class="text-cyan-400 font-bold text-base mt-0.5" id="stat-humidity">--%</p>
-                </div>
-                <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/60">
-                    <p class="text-slate-400 text-[11px]">Heat Index</p>
-                    <p class="text-rose-400 font-bold text-base mt-0.5" id="stat-hi">--°C</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
+                        <p class="text-slate-400 text-[10px]">Temperature</p>
+                        <p class="text-amber-400 font-bold text-sm mt-0.5" id="indoor-temp">--°C</p>
+                    </div>
+                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
+                        <p class="text-slate-400 text-[10px]">Humidity</p>
+                        <p class="text-cyan-400 font-bold text-sm mt-0.5" id="indoor-humidity">--%</p>
+                    </div>
+                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
+                        <p class="text-slate-400 text-[10px]">Heat Index</p>
+                        <p class="text-rose-400 font-bold text-sm mt-0.5" id="indoor-hi">--°C</p>
+                    </div>
                 </div>
             </div>
 
-            <!-- Separate Indoor & Outdoor Classification Cards -->
-            <div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700/60 text-xs space-y-2.5">
-                <p class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Classification</p>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="px-2.5 py-2 rounded-md bg-slate-900/90 border border-slate-700">
-                        <span class="text-[10px] text-slate-400 block">Indoor Condition</span>
-                        <span id="stat-indoor-class" class="font-bold text-sm text-amber-300">Loading...</span>
+            <!-- SECTION 2: OUTDOOR -->
+            <div class="bg-slate-800/40 p-3 rounded-xl border border-sky-500/30 space-y-2.5 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-sky-300 uppercase tracking-wider">Outdoor</span>
+                    <span id="outdoor-class-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-sky-300">
+                        Loading...
+                    </span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
+                        <p class="text-slate-400 text-[10px]">Temperature</p>
+                        <p class="text-sky-400 font-bold text-sm mt-0.5" id="outdoor-temp">--°C</p>
                     </div>
-                    <div class="px-2.5 py-2 rounded-md bg-slate-900/90 border border-slate-700">
-                        <span class="text-[10px] text-slate-400 block">Outdoor Condition</span>
-                        <span id="stat-outdoor-class" class="font-bold text-sm text-sky-300">Loading...</span>
+                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
+                        <p class="text-slate-400 text-[10px]">Humidity</p>
+                        <p class="text-cyan-400 font-bold text-sm mt-0.5" id="outdoor-humidity">--%</p>
+                    </div>
+                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
+                        <p class="text-slate-400 text-[10px]">Heat Index</p>
+                        <p class="text-rose-400 font-bold text-sm mt-0.5" id="outdoor-hi">--°C</p>
                     </div>
                 </div>
+            </div>
 
-                <div>
-                    <p class="text-[10px] text-slate-400 mb-1.5">Temp (°C) Classification Range:</p>
-                    <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-                        <div id="range-cold" class="p-1.5 rounded border border-sky-500/20 bg-sky-500/5 text-sky-300">
-                            <span class="font-semibold block">Cold</span> &lt; 24.0°C
-                        </div>
-                        <div id="range-comfortable" class="p-1.5 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-300">
-                            <span class="font-semibold block">Comfortable</span> 24.0°C to &lt; 28.0°C
-                        </div>
-                        <div id="range-warm" class="p-1.5 rounded border border-amber-500/20 bg-amber-500/5 text-amber-300">
-                            <span class="font-semibold block">Warm</span> 28.0°C to &lt; 34.0°C
-                        </div>
-                        <div id="range-hot" class="p-1.5 rounded border border-rose-500/20 bg-rose-500/5 text-rose-300">
-                            <span class="font-semibold block">Hot</span> &ge; 34.0°C
-                        </div>
+            <!-- HEAT INDEX CLASSIFICATION SCALE -->
+            <div class="bg-slate-800/30 p-2.5 rounded-xl border border-slate-700/60 text-xs">
+                <p class="text-[10px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Classification Scale (Based on Heat Index °C)
+                </p>
+                <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <div id="range-cold" class="p-1.5 rounded border border-sky-500/20 bg-sky-500/5 text-sky-300">
+                        <span class="font-semibold">Cold:</span> &lt; 24.0°C
+                    </div>
+                    <div id="range-comfortable" class="p-1.5 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-300">
+                        <span class="font-semibold">Comfortable:</span> 24.0°C to &lt; 28.0°C
+                    </div>
+                    <div id="range-warm" class="p-1.5 rounded border border-amber-500/20 bg-amber-500/5 text-amber-300">
+                        <span class="font-semibold">Warm:</span> 28.0°C to &lt; 34.0°C
+                    </div>
+                    <div id="range-hot" class="p-1.5 rounded border border-rose-500/20 bg-rose-500/5 text-rose-300">
+                        <span class="font-semibold">Hot:</span> &ge; 34.0°C
                     </div>
                 </div>
             </div>
@@ -171,17 +186,17 @@
                     <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
                     <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-200 leading-relaxed shadow-lg">
                         <p class="font-semibold text-indigo-300 mb-1">Smart Thermal Advisor</p>
-                        Live Firebase indoor and outdoor temperatures, humidity, and heat index load automatically on the left. Ask me to compare indoor vs. outdoor conditions, check classification ranges, or validate high-heat alerts.
+                        Live Indoor Room and Outdoor temperature, humidity, heat index, and heat-index classifications load automatically on the left. Ask me to compare both sections or validate high-heat alerts.
                     </div>
                 </div>
             </div>
 
             <!-- Suggested Prompt Chips -->
             <div class="px-6 py-2 flex flex-wrap gap-2 text-xs">
-                <button onclick="usePrompt('Compare the indoor and outdoor temperature classifications right now and tell me what to do.')" class="bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition">
-                    Compare indoor vs. outdoor
+                <button onclick="usePrompt('Compare the Indoor Room and Outdoor heat index classifications right now and tell me what to do.')" class="bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition">
+                    Compare Indoor vs. Outdoor
                 </button>
-                <button onclick="usePrompt('Is the high-heat alert accurate right now based on the indoor temperature classification?')" class="bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition">
+                <button onclick="usePrompt('Is the high-heat alert accurate right now based on the Indoor Room heat index classification?')" class="bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition">
                     Validate high-heat alert
                 </button>
             </div>
@@ -189,7 +204,7 @@
             <!-- Input Box Section -->
             <div class="p-4 md:p-5 border-t border-slate-800/80 bg-[#0e1422]">
                 <form id="chatForm" onsubmit="sendMessage(event)" class="max-w-4xl mx-auto relative flex items-center">
-                    <input type="text" id="userInput" required placeholder="Ask about indoor/outdoor temperature classification, study comfort, or alerts..."
+                    <input type="text" id="userInput" required placeholder="Ask about Indoor vs. Outdoor heat index classification, comfort, or alerts..."
                            class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-3 pr-24 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition shadow-inner">
                     <button type="submit" id="sendBtn" class="absolute right-2 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition flex items-center gap-1 shadow-md">
                         <span>Send</span>
@@ -258,8 +273,8 @@
             }
         }
 
-        function getClassificationFromTemp(temp) {
-            const val = Number(temp);
+        function classifyByHeatIndex(hi) {
+            const val = Number(hi);
             if (Number.isNaN(val)) return "Offline";
             if (val < 24.0) return "Cold";
             if (val < 28.0) return "Comfortable";
@@ -267,49 +282,71 @@
             return "Hot";
         }
 
-        function getClassColor(label) {
-            if (label === "Cold") return "font-bold text-sm text-sky-400";
-            if (label === "Comfortable") return "font-bold text-sm text-emerald-400";
-            if (label === "Warm") return "font-bold text-sm text-amber-400";
-            if (label === "Hot") return "font-bold text-sm text-rose-400";
-            return "font-bold text-sm text-slate-400";
+        function getBadgeStyle(label) {
+            if (label === "Cold") return "px-2 py-0.5 rounded text-[11px] font-bold bg-sky-500/15 border border-sky-400/50 text-sky-300";
+            if (label === "Comfortable") return "px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/15 border border-emerald-400/50 text-emerald-300";
+            if (label === "Warm") return "px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/15 border border-amber-400/50 text-amber-300";
+            if (label === "Hot") return "px-2 py-0.5 rounded text-[11px] font-bold bg-rose-500/15 border border-rose-400/50 text-rose-300";
+            return "px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-400";
         }
 
         function applySnapshotToUI(d) {
             if (!d) return;
-            const indoorVal = d.indoor_temperature ?? d.temperature;
-            const outdoorVal = d.outdoor_temperature ?? d.temperature;
-            const indoorLabel = d.indoor_classification || d.classification || getClassificationFromTemp(indoorVal);
-            const outdoorLabel = d.outdoor_classification || getClassificationFromTemp(outdoorVal);
 
-            document.getElementById('stat-indoor-temp').innerText = indoorVal !== undefined ? `${indoorVal}°C` : '--°C';
-            document.getElementById('stat-outdoor-temp').innerText = outdoorVal !== undefined ? `${outdoorVal}°C` : '--°C';
-            document.getElementById('stat-humidity').innerText = d.humidity !== undefined ? `${d.humidity}%` : '--%';
-            document.getElementById('stat-hi').innerText = d.heat_index !== undefined ? `${d.heat_index}°C` : '--°C';
+            const indoor = d.indoor || {
+                temperature: d.temperature,
+                humidity: d.humidity,
+                heat_index: d.heat_index,
+                classification: d.classification || classifyByHeatIndex(d.heat_index),
+            };
 
-            const indoorClassEl = document.getElementById('stat-indoor-class');
-            const outdoorClassEl = document.getElementById('stat-outdoor-class');
-            indoorClassEl.innerText = indoorLabel;
-            outdoorClassEl.innerText = outdoorLabel;
-            indoorClassEl.className = getClassColor(indoorLabel);
-            outdoorClassEl.className = getClassColor(outdoorLabel);
+            const outdoor = d.outdoor || {
+                temperature: d.temperature,
+                humidity: d.humidity,
+                heat_index: d.heat_index,
+                classification: classifyByHeatIndex(d.heat_index),
+            };
+
+            const indoorClass = indoor.classification || classifyByHeatIndex(indoor.heat_index);
+            const outdoorClass = outdoor.classification || classifyByHeatIndex(outdoor.heat_index);
+
+            document.getElementById('indoor-temp').innerText =
+                indoor.temperature !== undefined ? `${indoor.temperature}°C` : '--°C';
+            document.getElementById('indoor-humidity').innerText =
+                indoor.humidity !== undefined ? `${indoor.humidity}%` : '--%';
+            document.getElementById('indoor-hi').innerText =
+                indoor.heat_index !== undefined ? `${indoor.heat_index}°C` : '--°C';
+
+            document.getElementById('outdoor-temp').innerText =
+                outdoor.temperature !== undefined ? `${outdoor.temperature}°C` : '--°C';
+            document.getElementById('outdoor-humidity').innerText =
+                outdoor.humidity !== undefined ? `${outdoor.humidity}%` : '--%';
+            document.getElementById('outdoor-hi').innerText =
+                outdoor.heat_index !== undefined ? `${outdoor.heat_index}°C` : '--°C';
+
+            const indoorBadge = document.getElementById('indoor-class-badge');
+            const outdoorBadge = document.getElementById('outdoor-class-badge');
+            indoorBadge.innerText = indoorClass;
+            outdoorBadge.innerText = outdoorClass;
+            indoorBadge.className = getBadgeStyle(indoorClass);
+            outdoorBadge.className = getBadgeStyle(outdoorClass);
 
             document.getElementById('range-cold').className = "p-1.5 rounded border border-sky-500/20 bg-sky-500/5 text-sky-300";
             document.getElementById('range-comfortable').className = "p-1.5 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-300";
             document.getElementById('range-warm').className = "p-1.5 rounded border border-amber-500/20 bg-amber-500/5 text-amber-300";
             document.getElementById('range-hot').className = "p-1.5 rounded border border-rose-500/20 bg-rose-500/5 text-rose-300";
 
-            const activeSet = new Set([indoorLabel, outdoorLabel]);
-            if (activeSet.has("Cold")) {
+            const activeClasses = new Set([indoorClass, outdoorClass]);
+            if (activeClasses.has("Cold")) {
                 document.getElementById('range-cold').className = "p-1.5 rounded border border-sky-400 bg-sky-500/20 text-sky-200 font-semibold";
             }
-            if (activeSet.has("Comfortable")) {
+            if (activeClasses.has("Comfortable")) {
                 document.getElementById('range-comfortable').className = "p-1.5 rounded border border-emerald-400 bg-emerald-500/20 text-emerald-200 font-semibold";
             }
-            if (activeSet.has("Warm")) {
+            if (activeClasses.has("Warm")) {
                 document.getElementById('range-warm').className = "p-1.5 rounded border border-amber-400 bg-amber-500/20 text-amber-200 font-semibold";
             }
-            if (activeSet.has("Hot")) {
+            if (activeClasses.has("Hot")) {
                 document.getElementById('range-hot').className = "p-1.5 rounded border border-rose-400 bg-rose-500/20 text-rose-200 font-semibold";
             }
         }
@@ -322,8 +359,8 @@
                     applySnapshotToUI(result.data);
                 }
             } catch (err) {
-                document.getElementById('stat-indoor-class').innerText = "Offline";
-                document.getElementById('stat-outdoor-class').innerText = "Offline";
+                document.getElementById('indoor-class-badge').innerText = "Offline";
+                document.getElementById('outdoor-class-badge').innerText = "Offline";
             }
         }
 
@@ -338,7 +375,7 @@
                     <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
                     <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-200 leading-relaxed shadow-lg">
                         <p class="font-semibold text-indigo-300 mb-1">Smart Thermal Advisor</p>
-                        New conversation started! Indoor and outdoor metrics remain synced on the left.
+                        New conversation started! Indoor Room and Outdoor heat index metrics remain synced on the left.
                     </div>
                 </div>
             `;
