@@ -28,11 +28,12 @@ DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions"
 TELEGRAM_BOT_URL = "https://t.me/thermalhostel_g13_bot"
 
 FIREBASE_NODES = {
-    "live": "/live_status.json",
-    "forecast_live": "/forecast_live.json",
-    "cleaned_live": "/cleaned_sensor_live.json",
-    "cleaned_logs": "/cleaned_sensor_logs.json",
+    FIREBASE_NODES = {
+    "indoor_live": "/live_status.json",
+    "outdoor_live": "/outdoor_live.json",
+    "outdoor_logs": "/outdoor_logs.json",
     "forecast_logs": "/forecast_logs.json",
+}
 }
 
 LANGUAGE_NAMES = {
@@ -453,37 +454,85 @@ def build_prediction_payload() -> dict:
 
 
 def fetch_environment_snapshot() -> dict:
-    """Read raw live data and overlay cleaned indoor values when available."""
-    live = None
-    cleaned = None
-    errors = []
+   def fetch_environment_snapshot():
+
     try:
-        live = firebase_get(FIREBASE_NODES["live"])
-    except requests.RequestException as exc:
-        errors.append(f"live_status request failed: {exc}")
+        indoor_live = firebase_get(
+            FIREBASE_NODES["indoor_live"]
+        ) or {}
+    except Exception:
+        indoor_live = {}
+
     try:
-        cleaned = firebase_get(FIREBASE_NODES["cleaned_live"])
-    except requests.RequestException as exc:
-        errors.append(f"cleaned_sensor_live request failed: {exc}")
+        outdoor_live = firebase_get(
+            FIREBASE_NODES["outdoor_live"]
+        ) or {}
+    except Exception:
+        outdoor_live = {}
 
-    merged = {}
-    if isinstance(live, dict):
-        merged.update(live)
-    if isinstance(cleaned, dict):
-        merged.update(cleaned)
+    indoor_temp = safe_float(
+        indoor_live.get("temperature")
+    )
 
-    if not merged:
-        detail = "Firebase live_status and cleaned_sensor_live are empty or unavailable."
-        if errors:
-            detail += " " + " | ".join(errors)
-        raise RuntimeError(detail)
+    indoor_humidity = safe_float(
+        indoor_live.get("humidity")
+    )
 
-    snapshot = normalize_environment(merged)
-    if snapshot["indoor"]["temperature"] is None:
-        raise RuntimeError("Firebase live nodes do not contain a recognised indoor temperature field.")
-    snapshot["data_source"] = "live"
-    snapshot["data_errors"] = errors
-    return snapshot
+    indoor_hi = safe_float(
+        indoor_live.get("heat_index")
+    )
+
+    outdoor_temp = safe_float(
+        outdoor_live.get("temperature")
+    )
+
+    outdoor_humidity = safe_float(
+        outdoor_live.get("humidity")
+    )
+
+    outdoor_hi = safe_float(
+        outdoor_live.get("heat_index")
+    )
+
+    return {
+        "temperature": indoor_temp,
+        "humidity": indoor_humidity,
+        "heat_index": indoor_hi,
+
+        "classification":
+            classify_heat_index(indoor_hi),
+
+        "indoor": {
+            "temperature": indoor_temp,
+            "humidity": indoor_humidity,
+            "heat_index": indoor_hi,
+            "classification":
+                classify_heat_index(indoor_hi)
+        },
+
+        "outdoor": {
+            "temperature": outdoor_temp,
+            "humidity": outdoor_humidity,
+            "heat_index": outdoor_hi,
+            "classification":
+                classify_heat_index(outdoor_hi)
+        },
+
+        "tarikh":
+            indoor_live.get("date"),
+
+        "masa":
+            indoor_live.get("time_MYT"),
+
+        "smartplug_alert":
+            classify_heat_index(indoor_hi) == "Hot",
+
+        "telegram_bot_url":
+            TELEGRAM_BOT_URL,
+
+        "data_source":
+            "firebase"
+    }
 
 
 def call_deepseek_chat(system_instruction: str, user_message: str, history: list[dict]) -> str:
