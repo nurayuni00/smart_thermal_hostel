@@ -22,7 +22,7 @@ FIREBASE_LIVE_URL = (
 TELEGRAM_BOT_URL = "https://t.me/thermalhostel_g13_bot"
 
 
-def classify_room_temperature(temp_c: float) -> str:
+def classify_temperature(temp_c: float) -> str:
     if temp_c < 24.0:
         return "Cold"
     elif temp_c < 28.0:
@@ -33,33 +33,59 @@ def classify_room_temperature(temp_c: float) -> str:
         return "Hot"
 
 
+def extract_outdoor_temp(sensor_data: dict, fallback_temp: float) -> float:
+    candidate_keys = [
+        "suhu_luar",
+        "outdoor_temp",
+        "outside_temp",
+        "outdoor_temperature",
+        "external_temp",
+        "weather_temp",
+    ]
+    for key in candidate_keys:
+        val = sensor_data.get(key)
+        if val is not None and val != "":
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                continue
+    return fallback_temp
+
+
 def fetch_environment_snapshot():
     response_fb = requests.get(FIREBASE_LIVE_URL, timeout=5)
     sensor_data = response_fb.json() if response_fb.status_code == 200 else None
 
-    if not sensor_data:
-        iot_temp = 33.5
-        iot_humidity = 80.0
-        iot_heat_index = 36.2
+    if not sensor_data or not isinstance(sensor_data, dict):
+        iot_temp = 28.77
+        outdoor_temp = 31.5
+        iot_humidity = 75.3
+        iot_heat_index = 36.22
         relay = 0
         tarikh = "2026-12-04"
         masa = "12:37:00"
     else:
         iot_temp = float(sensor_data.get("suhu", 28.77))
+        outdoor_temp = extract_outdoor_temp(sensor_data, iot_temp)
         iot_humidity = float(sensor_data.get("kelembapan", 75.3))
         iot_heat_index = float(sensor_data.get("heat_index", iot_temp))
         relay = sensor_data.get("relay_state", 0)
         tarikh = sensor_data.get("tarikh", "-")
         masa = sensor_data.get("masa_MYT", "-")
 
-    classification = classify_room_temperature(iot_temp)
-    smartplug_alert = classification in ["Warm", "Hot"]
+    indoor_class = classify_temperature(iot_temp)
+    outdoor_class = classify_temperature(outdoor_temp)
+    smartplug_alert = indoor_class in ["Warm", "Hot"]
 
     return {
         "temperature": round(iot_temp, 2),
+        "indoor_temperature": round(iot_temp, 2),
+        "indoor_classification": indoor_class,
+        "outdoor_temperature": round(outdoor_temp, 2),
+        "outdoor_classification": outdoor_class,
         "humidity": round(iot_humidity, 2),
         "heat_index": round(iot_heat_index, 2),
-        "classification": classification,
+        "classification": indoor_class,
         "relay_state": relay,
         "tarikh": tarikh,
         "masa": masa,
@@ -113,17 +139,18 @@ async def chat_with_advisor(data: ChatRequest):
         system_instruction = (
             "You are the AI Study Environment Chatbot for the Smart Thermal Hostel project. "
             "Analyze the live Firebase IoT data below:\n"
-            f"- Live IoT Sensor Data: Room Temperature = {env['temperature']}°C, Humidity = {env['humidity']}%, "
-            f"Heat Index = {env['heat_index']}°C, Room Temperature Classification = {env['classification']}, "
+            f"- Indoor Temperature = {env['indoor_temperature']}°C (Classification: {env['indoor_classification']})\n"
+            f"- Outdoor Temperature = {env['outdoor_temperature']}°C (Classification: {env['outdoor_classification']})\n"
+            f"- Humidity = {env['humidity']}%, Heat Index = {env['heat_index']}°C, "
             f"Relay State = {env['relay_state']} (Recorded: {env['tarikh']} {env['masa']} MYT).\n"
-            "- Room Temperature (°C) Classification Scale: Cold (< 24.0°C), Comfortable (24.0°C to < 28.0°C), "
+            "- Temperature (°C) Classification Scale: Cold (< 24.0°C), Comfortable (24.0°C to < 28.0°C), "
             "Warm (28.0°C to < 34.0°C), Hot (>= 34.0°C).\n"
             f"- Smartplug Telegram Alert Status: {'TRIGGERED' if env['smartplug_alert'] else 'NORMAL'} "
             f"(Telegram Bot: {env['telegram_bot_url']}).\n\n"
             "Instructions:\n"
-            "1. Base room condition classification on the live Room Temperature (°C) and its scale above.\n"
-            "2. Validate whether any high-heat Telegram alert is accurate or a false positive based on current room temperature and classification.\n"
-            "3. Give clear, practical advice tailored to the user's question.\n"
+            "1. Compare indoor and outdoor temperatures and their classifications using the scale above.\n"
+            "2. Validate whether any high-heat Telegram alert is accurate or a false positive based on current indoor temperature and classification.\n"
+            "3. Give clear, practical advice tailored to the user's question (such as opening windows if outdoor is cooler).\n"
             "4. Write in clean plain text only. NEVER use markdown asterisks (**)."
         )
 
