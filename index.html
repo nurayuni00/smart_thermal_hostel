@@ -419,7 +419,7 @@
                     <h2 class="text-xs font-medium muted">Environmental Predictions &amp; Analytics</h2>
                 </div>
                 <div class="flex items-center gap-3">
-                    <button type="button" onclick="refreshPredictionData()" class="btn-soft px-3 py-2 rounded-lg text-xs">Refresh data</button>
+                    <button type="button" onclick="loadLiveData()" class="btn-soft px-3 py-2 rounded-lg text-xs">Refresh data</button>
                     <button type="button" onclick="switchPage('chat')" class="text-xs accent-txt hover:underline">&larr; Back to Chatbot</button>
                     <button type="button" onclick="openSettings(this)" class="btn-soft hidden md:inline-flex p-2 rounded-lg" aria-label="Settings" aria-haspopup="dialog">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924-1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -440,51 +440,963 @@
                         Loading historical sensor data and forecast availability...
                     </div>
                     <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                        <div class="bg-card border bd rounded-xl p-3 space-y-2">
-                            <h4 class="text-xs font-semibold txt">Indoor — 7-day outlook</h4>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-xs text-left">
-                                    <thead class="muted border-b bd"><tr><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">Temp (°C)</th><th class="py-2 pr-3">Humidity (%)</th><th class="py-2">Heat index (°C)</th></tr></thead>
-                                    <tbody id="indoorForecastRows" class="txt"><tr><td colspan="4" class="py-3 muted">No forecast loaded.</td></tr></tbody>
-                                </table>
-                            </div>
-                            <div class="grid grid-cols-1 gap-4">
-                                <div><p class="text-[10px] muted mb-1">Temperature (°C)</p><div class="h-48"><canvas id="indoorSevenDayTempChart"></canvas></div></div>
-                                <div><p class="text-[10px] muted mb-1">Humidity (%)</p><div class="h-48"><canvas id="indoorSevenDayHumidityChart"></canvas></div></div>
-                                <div><p class="text-[10px] muted mb-1">Heat index (°C)</p><div class="h-48"><canvas id="indoorSevenDayHIChart"></canvas></div></div>
-                            </div>
+                        <div class="bg-card border bd rounded-xl p-3 space-y-3">
+                            <h4 class="text-xs font-semibold txt">Temperature comparison</h4>
+                            <div id="temperatureCompareNotice" class="text-xs muted">Historical indoor/outdoor time-series data is required to draw this comparison.</div>
+                            <div class="h-56"><canvas id="indoorOutdoorTemperatureChart" aria-label="Indoor and outdoor temperature comparison"></canvas></div>
                         </div>
-                        <div class="bg-card border bd rounded-xl p-3 space-y-2">
-                            <h4 class="text-xs font-semibold txt">Outdoor — 7-day outlook</h4>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-xs text-left">
-                                    <thead class="muted border-b bd"><tr><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">Temp (°C)</th><th class="py-2 pr-3">Humidity (%)</th><th class="py-2">Heat index (°C)</th></tr></thead>
-                                    <tbody id="outdoorForecastRows" class="txt"><tr><td colspan="4" class="py-3 muted">No forecast loaded.</td></tr></tbody>
-                                </table>
-                            </div>
-                            <div class="grid grid-cols-1 gap-4">
-                                <div><p class="text-[10px] muted mb-1">Temperature (°C)</p><div class="h-48"><canvas id="outdoorSevenDayTempChart"></canvas></div></div>
-                                <div><p class="text-[10px] muted mb-1">Humidity (%)</p><div class="h-48"><canvas id="outdoorSevenDayHumidityChart"></canvas></div></div>
-                                <div><p class="text-[10px] muted mb-1">Heat index (°C)</p><div class="h-48"><canvas id="outdoorSevenDayHIChart"></canvas></div></div>
-                            </div>
+                        <div class="bg-card border bd rounded-xl p-3 space-y-3">
+                            <h4 class="text-xs font-semibold txt">Humidity comparison</h4>
+                            <div id="humidityCompareNotice" class="text-xs muted">Historical indoor/outdoor humidity data is required to draw this comparison.</div>
+                            <div class="h-56"><canvas id="indoorOutdoorHumidityChart" aria-label="Indoor and outdoor humidity comparison"></canvas></div>
+                        </div>
+                        <div class="bg-card border bd rounded-xl p-3 space-y-3 xl:col-span-2">
+                            <h4 class="text-xs font-semibold txt">Heat index comparison</h4>
+                            <div id="heatIndexCompareNotice" class="text-xs muted">Historical indoor/outdoor heat-index data is required to draw this comparison.</div>
+                            <div class="h-56"><canvas id="indoorOutdoorHeatIndexChart" aria-label="Indoor and outdoor heat index comparison"></canvas></div>
                         </div>
                     </div>
-                    <p class="text-[10px] faint">Forecast values are estimates, not measurements. The current pipeline documented by the project supplies 60-, 120- and 180-minute horizons only. Seven-day estimates are generated only from available historical logs; unavailable variables are shown as unavailable rather than fabricated.</p>
+                    <p class="text-[10px] faint">Charts are intentionally left without fabricated values. They can be populated when the backend provides timestamped indoor and outdoor historical records.</p>
                 </section>
+            </div>
+        </div>
+    </main>
 
-                <section class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-3">
-                    <div>
-                        <h3 class="text-sm font-semibold txt">2. Indoor Temperature — Real-Time Data vs Prediction</h3>
-                        <p class="text-xs muted mt-1">Compares cleaned indoor readings with the available short-term forecast horizons and historical forecast snapshots.</p>
-                    </div>
-                    <div id="indoorCompareNotice" class="text-xs muted bg-card border bd rounded-lg p-3">Waiting for forecast and cleaned sensor logs...</div>
-                    <div class="h-80"><canvas id="indoorActualVsPredictedChart" aria-label="Indoor real-time temperature compared with predicted temperature"></canvas></div>
-                </section>
+    <!-- SETTINGS SIDE PANEL -->
+    <div id="settingsOverlay" class="fixed inset-0 z-40" onclick="closeSettings()" aria-hidden="true"></div>
+    <aside id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"
+           class="fixed top-0 right-0 h-full w-[340px] max-w-full z-50 flex flex-col shadow-2xl">
+        <div class="h-14 px-5 border-b bd flex items-center justify-between shrink-0">
+            <h2 id="settingsTitle" class="text-sm font-semibold txt" data-i18n="settings">Settings</h2>
+            <button type="button" id="settingsClose" onclick="closeSettings()" class="btn-soft p-1.5 rounded-lg" data-i18n-aria="close" aria-label="Close">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
 
-                <section class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-4">
-                    <div>
-                        <h3 class="text-sm font-semibold txt">3. Indoor vs Outdoor Environmental Comparison</h3>
-                        <p class="text-xs muted mt-1">Compare both environments using separate charts for each measurement.</p>
+        <div class="flex-1 overflow-y-auto p-5 space-y-7 text-xs">
+            <!-- Appearance -->
+            <section>
+                <h3 class="font-semibold txt mb-1" data-i18n="appearance">Appearance</h3>
+                <p class="faint mb-3" id="themeHint"></p>
+                <div class="grid grid-cols-3 gap-2" role="group" aria-labelledby="settingsTitle">
+                    <button type="button" class="opt rounded-xl py-3 flex flex-col items-center gap-1.5" data-theme="light" onclick="setTheme('light')" aria-pressed="false">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        <span data-i18n="themeLight">Light</span>
+                    </button>
+                    <button type="button" class="opt rounded-xl py-3 flex flex-col items-center gap-1.5" data-theme="dark" onclick="setTheme('dark')" aria-pressed="false">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                        <span data-i18n="themeDark">Dark</span>
+                    </button>
+                    <button type="button" class="opt rounded-xl py-3 flex flex-col items-center gap-1.5" data-theme="auto" onclick="setTheme('auto')" aria-pressed="false">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        <span data-i18n="themeAuto">Auto</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Language -->
+            <section>
+                <h3 class="font-semibold txt mb-1" data-i18n="language">Language</h3>
+                <p class="faint mb-3" data-i18n="languageHint">Changes the dashboard and the language of chatbot replies.</p>
+                <div class="space-y-2" role="radiogroup" aria-labelledby="settingsTitle">
+                    <button type="button" role="radio" class="opt w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between text-left" data-lang="en" onclick="setLanguage('en')" aria-checked="false">
+                        <span>English</span>
+                        <svg class="tick w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </button>
+                    <button type="button" role="radio" class="opt w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between text-left" data-lang="ms" onclick="setLanguage('ms')" aria-checked="false">
+                        <span>Bahasa Melayu</span>
+                        <svg class="tick w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </button>
+                    <button type="button" role="radio" class="opt w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between text-left" data-lang="zh" onclick="setLanguage('zh')" aria-checked="false">
+                        <span>中文（简体）</span>
+                        <svg class="tick w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </button>
+                    <button type="button" role="radio" class="opt w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between text-left" data-lang="ta" onclick="setLanguage('ta')" aria-checked="false">
+                        <span>தமிழ்</span>
+                        <svg class="tick w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </aside>
+
+    <script>
+        const BASE_URL = 'https://smart-thermal-hostel.onrender.com';
+        const LIVE_API_URL = `${BASE_URL}/live-data`;
+        const CHAT_API_URL = `${BASE_URL}/chat`;
+
+        /* =========================================================
+           TRANSLATIONS
+           ========================================================= */
+        const I18N = {
+            en: {
+                appTitle: 'Smart Thermal Hostel',
+                appSub: 'Web Dashboard & AI Advisor',
+                newChat: 'New',
+                liveData: 'Live Environment Data',
+                autoSync: 'Auto-Sync',
+                indoor: 'Indoor Room',
+                outdoor: 'Outdoor',
+                temperature: 'Temperature',
+                humidity: 'Humidity',
+                heatIndex: 'Heat Index',
+                loading: 'Loading...',
+                offline: 'Offline',
+                scaleTitle: 'Classification Scale (Based on Heat Index °C)',
+                Cold: 'Cold', Comfortable: 'Comfortable', Warm: 'Warm', Hot: 'Hot',
+                navTitle: 'Dashboard Pages & Tools',
+                navChat: 'AI Thermal Chatbot',
+                active: 'Active',
+                navGraph: 'Prediction Graph (Real vs Synthetic)',
+                pending: 'Pending Data',
+                telegram: 'Telegram Sensor Bot',
+                engine: 'Engine: FastAPI + DeepSeek',
+                firebaseLive: 'Firebase Live',
+                chatSpace: 'Chatbot Space',
+                backend: 'Backend',
+                advisorName: 'Smart Thermal Advisor',
+                welcome: 'Live Indoor Room and Outdoor temperature, humidity, heat index, and heat-index classifications load automatically on the left. Ask me to compare both sections or validate high-heat alerts.',
+                welcomeNew: 'New conversation started! Indoor Room and Outdoor heat index metrics remain synced on the left.',
+                chipCompare: 'Compare Indoor vs. Outdoor',
+                chipValidate: 'Validate high-heat alert',
+                promptCompare: 'Compare the Indoor Room and Outdoor heat index classifications right now and tell me what to do.',
+                promptValidate: 'Is the high-heat alert accurate right now based on the Indoor Room heat index classification?',
+                placeholder: 'Ask about Indoor vs. Outdoor heat index classification, comfort, or alerts...',
+                send: 'Send',
+                you: 'You',
+                thinking: 'Fetching live Firebase data & analyzing...',
+                apiError: 'API Error',
+                unexpected: 'Received unexpected response from server.',
+                connTitle: 'Connection Refused',
+                connBody: 'Could not connect to FastAPI backend at',
+                connHint: 'Check your Render deployment status or BASE_URL.',
+                graphHeader: 'Indoor Temperature Prediction Graph',
+                back: 'Back to Chatbot',
+                graphTitle: 'Real-Time vs. Synthetic Indoor Temperature Prediction',
+                graphDesc: "This graph panel is reserved for comparing live Firebase indoor room temperature with your teammate's synthetic indoor prediction dataset.",
+                settings: 'Settings',
+                close: 'Close',
+                appearance: 'Appearance',
+                themeLight: 'Light',
+                themeDark: 'Dark',
+                themeAuto: 'Auto',
+                hintLight: 'Always use the light theme.',
+                hintDark: 'Always use the dark theme.',
+                hintAuto: 'Follows your device setting. Currently:',
+                currentLight: 'light',
+                currentDark: 'dark',
+                language: 'Language',
+                languageHint: 'Changes the dashboard and the language of chatbot replies.'
+            },
+            ms: {
+                appTitle: 'Smart Thermal Hostel',
+                appSub: 'Papan Pemuka Web & Penasihat AI',
+                newChat: 'Baharu',
+                liveData: 'Data Persekitaran Langsung',
+                autoSync: 'Segerak Auto',
+                indoor: 'Bilik Dalaman',
+                outdoor: 'Luaran',
+                temperature: 'Suhu',
+                humidity: 'Kelembapan',
+                heatIndex: 'Indeks Haba',
+                loading: 'Memuatkan...',
+                offline: 'Luar talian',
+                scaleTitle: 'Skala Pengelasan (Berdasarkan Indeks Haba °C)',
+                Cold: 'Sejuk', Comfortable: 'Selesa', Warm: 'Hangat', Hot: 'Panas',
+                navTitle: 'Halaman & Alat Papan Pemuka',
+                navChat: 'Chatbot Terma AI',
+                active: 'Aktif',
+                navGraph: 'Graf Ramalan (Sebenar vs Sintetik)',
+                pending: 'Menunggu Data',
+                telegram: 'Bot Sensor Telegram',
+                engine: 'Enjin: FastAPI + DeepSeek',
+                firebaseLive: 'Firebase Langsung',
+                chatSpace: 'Ruang Chatbot',
+                backend: 'Bahagian belakang',
+                advisorName: 'Penasihat Terma Pintar',
+                welcome: 'Suhu, kelembapan, indeks haba dan pengelasan indeks haba bagi Bilik Dalaman dan Luaran dimuatkan secara automatik di sebelah kiri. Minta saya membandingkan kedua-duanya atau menyemak amaran haba tinggi.',
+                welcomeNew: 'Perbualan baharu dimulakan! Metrik indeks haba Bilik Dalaman dan Luaran kekal disegerakkan di sebelah kiri.',
+                chipCompare: 'Banding Dalaman vs. Luaran',
+                chipValidate: 'Semak amaran haba tinggi',
+                promptCompare: 'Bandingkan pengelasan indeks haba Bilik Dalaman dan Luaran sekarang dan beritahu saya apa yang perlu dilakukan.',
+                promptValidate: 'Adakah amaran haba tinggi tepat sekarang berdasarkan pengelasan indeks haba Bilik Dalaman?',
+                placeholder: 'Tanya tentang pengelasan indeks haba Dalaman vs. Luaran, keselesaan atau amaran...',
+                send: 'Hantar',
+                you: 'Anda',
+                thinking: 'Mengambil data Firebase langsung & menganalisis...',
+                apiError: 'Ralat API',
+                unexpected: 'Respons tidak dijangka diterima daripada pelayan.',
+                connTitle: 'Sambungan Ditolak',
+                connBody: 'Tidak dapat bersambung ke bahagian belakang FastAPI di',
+                connHint: 'Semak status penempatan Render atau BASE_URL anda.',
+                graphHeader: 'Graf Ramalan Suhu Dalaman',
+                back: 'Kembali ke Chatbot',
+                graphTitle: 'Ramalan Suhu Dalaman: Masa Nyata vs. Sintetik',
+                graphDesc: 'Panel graf ini dikhaskan untuk membandingkan suhu bilik dalaman Firebase secara langsung dengan set data ramalan dalaman sintetik rakan sepasukan anda.',
+                settings: 'Tetapan',
+                close: 'Tutup',
+                appearance: 'Penampilan',
+                themeLight: 'Cerah',
+                themeDark: 'Gelap',
+                themeAuto: 'Auto',
+                hintLight: 'Sentiasa guna tema cerah.',
+                hintDark: 'Sentiasa guna tema gelap.',
+                hintAuto: 'Mengikut tetapan peranti anda. Sekarang:',
+                currentLight: 'cerah',
+                currentDark: 'gelap',
+                language: 'Bahasa',
+                languageHint: 'Menukar paparan papan pemuka dan bahasa balasan chatbot.'
+            },
+            zh: {
+                appTitle: 'Smart Thermal Hostel',
+                appSub: '网页仪表板与 AI 顾问',
+                newChat: '新对话',
+                liveData: '实时环境数据',
+                autoSync: '自动同步',
+                indoor: '室内房间',
+                outdoor: '室外',
+                temperature: '温度',
+                humidity: '湿度',
+                heatIndex: '热指数',
+                loading: '加载中...',
+                offline: '离线',
+                scaleTitle: '分类标准（基于热指数 °C）',
+                Cold: '寒冷', Comfortable: '舒适', Warm: '温暖', Hot: '炎热',
+                navTitle: '仪表板页面与工具',
+                navChat: 'AI 热环境聊天机器人',
+                active: '当前',
+                navGraph: '预测图表（真实 vs 合成）',
+                pending: '等待数据',
+                telegram: 'Telegram 传感器机器人',
+                engine: '引擎：FastAPI + DeepSeek',
+                firebaseLive: 'Firebase 实时',
+                chatSpace: '聊天空间',
+                backend: '后端',
+                advisorName: '智能热环境顾问',
+                welcome: '室内房间和室外的温度、湿度、热指数及热指数分类会自动显示在左侧。你可以让我比较两者，或核实高温警报是否准确。',
+                welcomeNew: '已开始新对话！室内房间和室外的热指数数据仍会同步显示在左侧。',
+                chipCompare: '比较室内与室外',
+                chipValidate: '核实高温警报',
+                promptCompare: '请比较当前室内房间和室外的热指数分类，并告诉我该怎么做。',
+                promptValidate: '根据室内房间的热指数分类，目前的高温警报准确吗？',
+                placeholder: '询问室内与室外热指数分类、舒适度或警报……',
+                send: '发送',
+                you: '你',
+                thinking: '正在获取 Firebase 实时数据并分析……',
+                apiError: 'API 错误',
+                unexpected: '收到服务器的意外响应。',
+                connTitle: '连接被拒绝',
+                connBody: '无法连接到 FastAPI 后端：',
+                connHint: '请检查 Render 部署状态或 BASE_URL。',
+                graphHeader: '室内温度预测图表',
+                back: '返回聊天机器人',
+                graphTitle: '实时与合成室内温度预测对比',
+                graphDesc: '此图表面板用于对比 Firebase 实时室内房间温度与队友的合成室内预测数据集。',
+                settings: '设置',
+                close: '关闭',
+                appearance: '外观',
+                themeLight: '浅色',
+                themeDark: '深色',
+                themeAuto: '自动',
+                hintLight: '始终使用浅色主题。',
+                hintDark: '始终使用深色主题。',
+                hintAuto: '跟随设备设置。当前为：',
+                currentLight: '浅色',
+                currentDark: '深色',
+                language: '语言',
+                languageHint: '切换仪表板和聊天机器人回复的语言。'
+            }
+        };
+
+        /* ---------- Tamil (full set) ---------- */
+        I18N.ta = {
+            appTitle: 'Smart Thermal Hostel',
+            appSub: 'வலை டாஷ்போர்டு & AI ஆலோசகர்',
+            newChat: 'புதியது',
+            liveData: 'நேரடி சூழல் தரவு',
+            autoSync: 'தானியங்கி ஒத்திசைவு',
+            indoor: 'உள் அறை',
+            outdoor: 'வெளிப்புறம்',
+            temperature: 'வெப்பநிலை',
+            humidity: 'ஈரப்பதம்',
+            heatIndex: 'வெப்பக் குறியீடு',
+            loading: 'ஏற்றுகிறது...',
+            offline: 'ஆஃப்லைன்',
+            scaleTitle: 'வகைப்பாட்டு அளவுகோல் (வெப்பக் குறியீடு °C அடிப்படையில்)',
+            Cold: 'குளிர்', Comfortable: 'வசதியானது', Warm: 'இளஞ்சூடு', Hot: 'கடும் வெப்பம்',
+            navTitle: 'டாஷ்போர்டு பக்கங்கள் & கருவிகள்',
+            navChat: 'AI வெப்பச் சூழல் சாட்பாட்',
+            active: 'செயலில்',
+            navGraph: 'முன்கணிப்பு வரைபடம் (உண்மை vs செயற்கை)',
+            pending: 'தரவுக்காகக் காத்திருக்கிறது',
+            telegram: 'டெலிகிராம் சென்சார் பாட்',
+            engine: 'இயந்திரம்: FastAPI + DeepSeek',
+            firebaseLive: 'Firebase நேரலை',
+            chatSpace: 'சாட்பாட் பகுதி',
+            backend: 'பின்தளம்',
+            advisorName: 'ஸ்மார்ட் வெப்ப ஆலோசகர்',
+            chipCompare: 'உள் vs வெளிப்புற ஒப்பீடு',
+            chipValidate: 'உயர் வெப்ப எச்சரிக்கையைச் சரிபார்',
+            promptCompare: 'உள் அறை மற்றும் வெளிப்புற வெப்பக் குறியீட்டு வகைப்பாடுகளை இப்போது ஒப்பிட்டு, நான் என்ன செய்ய வேண்டும் என்று சொல்லுங்கள்.',
+            promptValidate: 'உள் அறையின் வெப்பக் குறியீட்டு வகைப்பாட்டின் அடிப்படையில், உயர் வெப்ப எச்சரிக்கை இப்போது சரியானதா?',
+            placeholder: 'உள்/வெளிப்புற வெப்பக் குறியீடு, வசதி அல்லது எச்சரிக்கைகள் பற்றிக் கேளுங்கள்...',
+            send: 'அனுப்பு',
+            you: 'நீங்கள்',
+            thinking: 'Firebase நேரடி தரவைப் பெற்று பகுப்பாய்வு செய்கிறது...',
+            apiError: 'API பிழை',
+            unexpected: 'சேவையகத்திலிருந்து எதிர்பாராத பதில் கிடைத்தது.',
+            connTitle: 'இணைப்பு மறுக்கப்பட்டது',
+            connBody: 'FastAPI பின்தளத்துடன் இணைக்க முடியவில்லை:',
+            connHint: 'உங்கள் Render வரிசைப்படுத்தல் நிலை அல்லது BASE_URL ஐச் சரிபார்க்கவும்.',
+            graphHeader: 'உள் வெப்பநிலை முன்கணிப்பு வரைபடம்',
+            back: 'சாட்பாட்டுக்குத் திரும்பு',
+            graphTitle: 'நேரடி vs செயற்கை உள் வெப்பநிலை முன்கணிப்பு',
+            graphDesc: 'Firebase நேரடி உள் அறை வெப்பநிலையை உங்கள் குழு நண்பரின் செயற்கை உள் முன்கணிப்புத் தரவுத்தொகுப்புடன் ஒப்பிட இந்த வரைபடப் பகுதி ஒதுக்கப்பட்டுள்ளது.',
+            settings: 'அமைப்புகள்',
+            close: 'மூடு',
+            appearance: 'தோற்றம்',
+            themeLight: 'ஒளி',
+            themeDark: 'இருள்',
+            themeAuto: 'தானியங்கி',
+            hintLight: 'எப்போதும் ஒளி தீமைப் பயன்படுத்தும்.',
+            hintDark: 'எப்போதும் இருள் தீமைப் பயன்படுத்தும்.',
+            hintAuto: 'உங்கள் சாதன அமைப்பைப் பின்பற்றும். தற்போது:',
+            currentLight: 'ஒளி',
+            currentDark: 'இருள்',
+            language: 'மொழி',
+            languageHint: 'டாஷ்போர்டு மற்றும் சாட்பாட் பதில்களின் மொழியை மாற்றும்.'
+        };
+
+        /* ---------- New keys: welcome intro, suggested questions, chat history ---------- */
+        const I18N_EXTRA = {
+            en: {
+                introHello: "Hi, I'm the Smart Thermal Advisor. I read your hostel room's live sensor data and give short, practical answers.",
+                introCan: "I can help you:",
+                introCan1: "Check if your room is comfortable for studying or sleeping",
+                introCan2: "Compare indoor and outdoor heat index",
+                introCan3: "Tell you if a high-heat Telegram alert is real or a false alarm",
+                introStatus: "Right now your room feels like {ihi}°C ({icls}) and outdoors feels like {ohi}°C ({ocls}).",
+                introPick: "Tap a suggested question below or type your own.",
+                chipStudy: "Good for studying now?",
+                promptStudy: "Is my room comfortable for studying right now?",
+                chipCool: "Cool down my room",
+                promptCool: "How can I cool down my room right now?",
+                chipExplain: "Explain heat index",
+                promptExplain: "What does my room's heat index mean in simple terms?",
+                historyTitle: "Chat history",
+                historyEmpty: "No saved chats yet. Your conversations are saved here automatically.",
+                historyNote: "Saved on this device only.",
+                deleteChat: "Delete chat",
+                clearAll: "Clear all",
+                clearConfirm: "Tap again to confirm"
+            },
+            ms: {
+                introHello: "Hai, saya Penasihat Terma Pintar. Saya membaca data sensor langsung bilik asrama anda dan memberi jawapan ringkas yang praktikal.",
+                introCan: "Saya boleh membantu anda:",
+                introCan1: "Semak sama ada bilik anda selesa untuk belajar atau tidur",
+                introCan2: "Bandingkan indeks haba dalaman dan luaran",
+                introCan3: "Beritahu sama ada amaran haba tinggi Telegram itu benar atau penggera palsu",
+                introStatus: "Sekarang bilik anda terasa seperti {ihi}°C ({icls}) dan di luar terasa seperti {ohi}°C ({ocls}).",
+                introPick: "Ketik soalan cadangan di bawah atau taip soalan anda sendiri.",
+                chipStudy: "Sesuai belajar sekarang?",
+                promptStudy: "Adakah bilik saya selesa untuk belajar sekarang?",
+                chipCool: "Sejukkan bilik saya",
+                promptCool: "Bagaimana saya boleh menyejukkan bilik saya sekarang?",
+                chipExplain: "Terangkan indeks haba",
+                promptExplain: "Apakah maksud indeks haba bilik saya dalam bahasa yang mudah?",
+                historyTitle: "Sejarah sembang",
+                historyEmpty: "Belum ada sembang disimpan. Perbualan anda disimpan di sini secara automatik.",
+                historyNote: "Disimpan pada peranti ini sahaja.",
+                deleteChat: "Padam sembang",
+                clearAll: "Padam semua",
+                clearConfirm: "Ketik lagi untuk sahkan"
+            },
+            zh: {
+                introHello: "你好，我是智能热环境顾问。我会读取你宿舍房间的实时传感器数据，并给出简短实用的回答。",
+                introCan: "我可以帮你：",
+                introCan1: "判断房间是否适合学习或睡觉",
+                introCan2: "比较室内与室外的热指数",
+                introCan3: "告诉你 Telegram 高温警报是真实的还是误报",
+                introStatus: "目前你的房间体感温度为 {ihi}°C（{icls}），室外体感为 {ohi}°C（{ocls}）。",
+                introPick: "点击下方推荐问题，或直接输入你的问题。",
+                chipStudy: "现在适合学习吗？",
+                promptStudy: "我的房间现在适合学习吗？",
+                chipCool: "给房间降温",
+                promptCool: "我现在该如何给房间降温？",
+                chipExplain: "解释热指数",
+                promptExplain: "请用简单的话解释我房间的热指数是什么意思。",
+                historyTitle: "聊天记录",
+                historyEmpty: "还没有已保存的对话。你的对话会自动保存在这里。",
+                historyNote: "仅保存在此设备上。",
+                deleteChat: "删除对话",
+                clearAll: "全部清除",
+                clearConfirm: "再点一次确认"
+            },
+            ta: {
+                introHello: "வணக்கம், நான் ஸ்மார்ட் வெப்ப ஆலோசகர். உங்கள் விடுதி அறையின் நேரடி சென்சார் தரவைப் படித்து, சுருக்கமான, பயனுள்ள பதில்களை வழங்குகிறேன்.",
+                introCan: "நான் உதவக்கூடியவை:",
+                introCan1: "படிக்க அல்லது தூங்க உங்கள் அறை வசதியாக உள்ளதா எனப் பார்க்க",
+                introCan2: "உள் மற்றும் வெளிப்புற வெப்பக் குறியீட்டை ஒப்பிட",
+                introCan3: "டெலிகிராம் உயர் வெப்ப எச்சரிக்கை உண்மையா அல்லது தவறான எச்சரிக்கையா எனச் சொல்ல",
+                introStatus: "இப்போது உங்கள் அறை {ihi}°C ({icls}) போல உணரப்படுகிறது; வெளியே {ohi}°C ({ocls}) போல உணரப்படுகிறது.",
+                introPick: "கீழே உள்ள பரிந்துரைக் கேள்வியைத் தொடவும் அல்லது உங்கள் கேள்வியை எழுதவும்.",
+                chipStudy: "இப்போது படிக்க ஏற்றதா?",
+                promptStudy: "என் அறை இப்போது படிக்க வசதியாக உள்ளதா?",
+                chipCool: "அறையைக் குளிர்விக்க",
+                promptCool: "என் அறையை இப்போது எப்படிக் குளிர்விக்கலாம்?",
+                chipExplain: "வெப்பக் குறியீடு விளக்கம்",
+                promptExplain: "என் அறையின் வெப்பக் குறியீடு என்ன அர்த்தம் என்று எளிமையாக விளக்குங்கள்.",
+                historyTitle: "உரையாடல் வரலாறு",
+                historyEmpty: "சேமித்த உரையாடல்கள் இல்லை. உங்கள் உரையாடல்கள் தானாக இங்கே சேமிக்கப்படும்.",
+                historyNote: "இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.",
+                deleteChat: "உரையாடலை நீக்கு",
+                clearAll: "அனைத்தையும் அழி",
+                clearConfirm: "உறுதிசெய்ய மீண்டும் தொடவும்"
+            }
+        };
+        Object.keys(I18N_EXTRA).forEach(code => Object.assign(I18N[code], I18N_EXTRA[code]));
+
+        const HTML_LANG = { en: 'en', ms: 'ms', zh: 'zh-CN', ta: 'ta' };
+
+        /* =========================================================
+           STATE + SAFE STORAGE
+           ========================================================= */
+        function store(key, value) {
+            try {
+                if (value === undefined) return localStorage.getItem(key);
+                localStorage.setItem(key, value);
+            } catch (e) { /* storage unavailable: fine, setting just won't persist */ }
+            return null;
+        }
+
+        function detectLanguage() {
+            const saved = store('sth-lang');
+            if (saved && I18N[saved]) return saved;
+            const nav = (navigator.language || 'en').toLowerCase();
+            if (nav.startsWith('ms')) return 'ms';
+            if (nav.startsWith('zh')) return 'zh';
+            if (nav.startsWith('ta')) return 'ta';
+            return 'en';
+        }
+
+        let lang = detectLanguage();
+        let themePref = ['light', 'dark', 'auto'].includes(store('sth-theme')) ? store('sth-theme') : 'auto';
+        let lastSnapshot = null;
+        let liveOffline = false;
+        let feedState = 'blank'; // 'blank' (intro showing) | 'active' (a conversation is open)
+        let settingsOpener = null;
+
+        function t(key) {
+            return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+        }
+
+        /* =========================================================
+           THEME
+           ========================================================= */
+        const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function resolvedTheme() {
+            return themePref === 'auto' ? (darkQuery.matches ? 'dark' : 'light') : themePref;
+        }
+
+        function applyTheme() {
+            const dark = resolvedTheme() === 'dark';
+            document.documentElement.classList.toggle('dark', dark);
+            document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+
+            document.querySelectorAll('[data-theme]').forEach(btn => {
+                btn.setAttribute('aria-pressed', String(btn.dataset.theme === themePref));
+            });
+
+            const hint = document.getElementById('themeHint');
+            if (hint) {
+                if (themePref === 'light') hint.textContent = t('hintLight');
+                else if (themePref === 'dark') hint.textContent = t('hintDark');
+                else hint.textContent = `${t('hintAuto')} ${dark ? t('currentDark') : t('currentLight')}`;
+            }
+        }
+
+        function setTheme(pref) {
+            themePref = pref;
+            store('sth-theme', pref);
+            applyTheme();
+        }
+
+        // In "Auto", follow the device if it changes while the page is open.
+        darkQuery.addEventListener('change', () => { if (themePref === 'auto') applyTheme(); });
+
+        /* =========================================================
+           LANGUAGE
+           ========================================================= */
+        function applyI18n() {
+            document.documentElement.lang = HTML_LANG[lang];
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+            document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+
+            document.querySelectorAll('[data-lang]').forEach(btn => {
+                btn.setAttribute('aria-checked', String(btn.dataset.lang === lang));
+            });
+
+            applyTheme();                      // refreshes the translated theme hint
+            if (lastSnapshot) applySnapshotToUI(lastSnapshot);
+            else if (liveOffline) renderOffline();
+            renderChips();
+            renderHistory();
+            if (feedState === 'blank') renderIntro();
+        }
+
+        function setLanguage(code) {
+            if (!I18N[code]) return;
+            lang = code;
+            store('sth-lang', code);
+            applyI18n();
+        }
+
+        /* =========================================================
+           SETTINGS PANEL
+           ========================================================= */
+        function openSettings(opener) {
+            settingsOpener = opener || null;
+            document.getElementById('settingsOverlay').classList.add('open');
+            document.getElementById('settingsPanel').classList.add('open');
+            document.getElementById('settingsClose').focus();
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsOverlay').classList.remove('open');
+            document.getElementById('settingsPanel').classList.remove('open');
+            if (settingsOpener) settingsOpener.focus();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.getElementById('settingsPanel').classList.contains('open')) {
+                closeSettings();
+            }
+        });
+
+        /* =========================================================
+           PAGES
+           ========================================================= */
+        function switchPage(page) {
+            const showGraph = page === 'graph';
+            document.getElementById('page-chat').classList.toggle('hidden', showGraph);
+            document.getElementById('page-graph').classList.toggle('hidden', !showGraph);
+            document.getElementById('nav-chat').classList.toggle('is-active', !showGraph);
+            document.getElementById('nav-graph').classList.toggle('is-active', showGraph);
+        }
+
+        /* =========================================================
+           LIVE DATA
+           ========================================================= */
+        const TONE_BY_CLASS = { Cold: 'tone-sky', Comfortable: 'tone-emerald', Hot: 'tone-rose' };
+        const TONES = ['tone-sky', 'tone-emerald', 'tone-amber', 'tone-rose', 'tone-cyan', 'tone-none'];
+
+        function classifyByHeatIndex(hi) {
+            const val = Number(hi);
+            if (Number.isNaN(val)) return 'Offline';
+            if (val < 24.0) return 'Cold';
+            if (val < 35.0) return 'Comfortable';
+            return 'Hot';
+        }
+
+        function setBadge(id, classKey) {
+            const el = document.getElementById(id);
+            el.textContent = I18N[lang][classKey] ? t(classKey) : t('offline');
+            el.classList.remove(...TONES);
+            el.classList.add(TONE_BY_CLASS[classKey] || 'tone-none');
+        }
+
+        function applySnapshotToUI(d) {
+            if (!d) return;
+            lastSnapshot = d;
+            liveOffline = false;
+            if (feedState === 'blank') updateIntro();
+
+            const indoor = d.indoor || {
+                temperature: d.temperature,
+                humidity: d.humidity,
+                heat_index: d.heat_index,
+                classification: d.classification || classifyByHeatIndex(d.heat_index),
+            };
+            const outdoor = d.outdoor || {
+                temperature: d.temperature,
+                humidity: d.humidity,
+                heat_index: d.heat_index,
+                classification: classifyByHeatIndex(d.heat_index),
+            };
+
+            const indoorClass = indoor.classification || classifyByHeatIndex(indoor.heat_index);
+            const outdoorClass = outdoor.classification || classifyByHeatIndex(outdoor.heat_index);
+
+            const show = (id, value, unit) => {
+                document.getElementById(id).textContent = value !== undefined ? `${value}${unit}` : `--${unit}`;
+            };
+            show('indoor-temp', indoor.temperature, '°C');
+            show('indoor-humidity', indoor.humidity, '%');
+            show('indoor-hi', indoor.heat_index, '°C');
+            show('outdoor-temp', outdoor.temperature, '°C');
+            show('outdoor-humidity', outdoor.humidity, '%');
+            show('outdoor-hi', outdoor.heat_index, '°C');
+
+            setBadge('indoor-class-badge', indoorClass);
+            setBadge('outdoor-class-badge', outdoorClass);
+
+            const active = new Set([indoorClass, outdoorClass]);
+            ['Cold', 'Comfortable', 'Warm', 'Hot'].forEach(key => {
+                document.getElementById(`range-${key}`).classList.toggle('is-active', active.has(key));
+            });
+        }
+
+        function renderOffline() {
+            setBadge('indoor-class-badge', 'Offline');
+            setBadge('outdoor-class-badge', 'Offline');
+        }
+
+        async function loadLiveData() {
+            try {
+                const res = await fetch(LIVE_API_URL);
+                const result = await res.json();
+                if (res.ok && result.data) applySnapshotToUI(result.data);
+            } catch (err) {
+                liveOffline = true;
+                lastSnapshot = null;
+                renderOffline();
+            }
+        }
+
+        /* =========================================================
+           CHAT HISTORY (saved automatically on this device)
+           ========================================================= */
+        const MAX_CHATS = 30;
+        const MAX_MSGS = 60;
+
+        function loadChats() {
+            try {
+                const raw = store('sth-chats');
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr.filter(c => c && c.id && Array.isArray(c.messages)) : [];
+            } catch (e) { return []; }
+        }
+
+        let chats = loadChats().sort((a, b) => b.updated - a.updated);
+        let currentChat = null;
+        let busy = false;
+        let historyOpen = window.innerWidth >= 768;
+        let clearArmed = false;
+        let clearTimer = null;
+
+        const saveChats = () => store('sth-chats', JSON.stringify(chats));
+
+        function makeTitle(text) {
+            const s = text.replace(/\s+/g, ' ').trim();
+            return s.length > 42 ? s.slice(0, 40) + '…' : s;
+        }
+
+        function startChat(firstText) {
+            const chat = { id: String(Date.now()), title: makeTitle(firstText), created: Date.now(), updated: Date.now(), messages: [] };
+            chats.unshift(chat);
+            if (chats.length > MAX_CHATS) chats = chats.slice(0, MAX_CHATS);
+            return chat;
+        }
+
+        function persistMessage(chat, role, text) {
+            chat.messages.push({ role, text });
+            if (chat.messages.length > MAX_MSGS) chat.messages = chat.messages.slice(-MAX_MSGS);
+            chat.updated = Date.now();
+            chats.sort((a, b) => b.updated - a.updated);
+            saveChats();
+            renderHistory();
+        }
+
+        function formatWhen(ts) {
+            try {
+                return new Intl.DateTimeFormat(HTML_LANG[lang], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(ts));
+            } catch (e) { return ''; }
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            document.getElementById('historyCount').textContent = chats.length ? `(${chats.length})` : '';
+            document.getElementById('clearAllBtn').classList.toggle('hidden', !chats.length);
+            document.getElementById('historyBody').classList.toggle('hidden', !historyOpen);
+            document.getElementById('historyToggle').setAttribute('aria-expanded', String(historyOpen));
+            list.replaceChildren();
+
+            if (!chats.length) {
+                const p = document.createElement('p');
+                p.className = 'text-[11px] faint py-1';
+                p.textContent = t('historyEmpty');
+                list.appendChild(p);
+                return;
+            }
+
+            chats.forEach(chat => {
+                const isActive = currentChat && currentChat.id === chat.id;
+                const row = document.createElement('div');
+                row.className = 'hist-row' + (isActive ? ' is-active' : '');
+
+                const main = document.createElement('button');
+                main.type = 'button';
+                main.className = 'hist-main';
+                if (isActive) main.setAttribute('aria-current', 'true');
+                main.addEventListener('click', () => openChat(chat.id));
+                const title = document.createElement('span');
+                title.className = 'block text-xs txt truncate';
+                title.textContent = chat.title;
+                const when = document.createElement('span');
+                when.className = 'block text-[10px] faint';
+                when.textContent = formatWhen(chat.updated);
+                main.append(title, when);
+
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'hist-del';
+                del.setAttribute('aria-label', `${t('deleteChat')}: ${chat.title}`);
+                del.title = t('deleteChat');
+                del.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
+                del.addEventListener('click', () => deleteChat(chat.id));
+
+                row.append(main, del);
+                list.appendChild(row);
+            });
+        }
+
+        function toggleHistory() {
+            historyOpen = !historyOpen;
+            renderHistory();
+        }
+
+        function openChat(id) {
+            const chat = chats.find(c => c.id === id);
+            if (!chat) return;
+            currentChat = chat;
+            feedState = 'active';
+            feed().replaceChildren();
+            chat.messages.forEach(m => (m.role === 'user' ? addUser(m.text) : addBot(m.text)));
+            renderHistory();
+            switchPage('chat');
+            feed().scrollTop = feed().scrollHeight;
+        }
+
+        function deleteChat(id) {
+            chats = chats.filter(c => c.id !== id);
+            saveChats();
+            if (currentChat && currentChat.id === id) newChat(); else renderHistory();
+        }
+
+        function clearAllHistory() {
+            const btn = document.getElementById('clearAllBtn');
+            if (!clearArmed) {
+                clearArmed = true;
+                btn.textContent = t('clearConfirm');
+                clearTimeout(clearTimer);
+                clearTimer = setTimeout(() => { clearArmed = false; btn.textContent = t('clearAll'); }, 3000);
+                return;
+            }
+            clearTimeout(clearTimer);
+            clearArmed = false;
+            btn.textContent = t('clearAll');
+            chats = [];
+            saveChats();
+            newChat();
+        }
+
+        /* =========================================================
+           CHAT UI
+           ========================================================= */
+        const feed = () => document.getElementById('chatFeed');
+
+        function addRow(html) {
+            const wrap = document.createElement('div');
+            wrap.innerHTML = html.trim();
+            const row = wrap.firstElementChild;
+            feed().appendChild(row);
+            feed().scrollTop = feed().scrollHeight;
+            return row;
+        }
+
+        function addBot(text) {
+            const row = addRow(`
+                <div class="flex gap-3 max-w-3xl">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white font-bold text-xs" style="background: var(--accent);">AI</div>
+                    <div class="bubble-bot rounded-2xl p-4 text-xs leading-relaxed shadow-lg">
+                        <p class="advisor-title font-semibold accent-txt mb-1"></p>
+                        <div class="msg-text"></div>
                     </div>
-                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                    
+                </div>`);
+            row.querySelector('.advisor-title').textContent = t('advisorName');
+            row.querySelector('.msg-text').textContent = text;
+            return row;
+        }
+
+        function addUser(text) {
+            const row = addRow(`
+                <div class="flex gap-3 max-w-3xl ml-auto justify-end">
+                    <div class="bubble-user rounded-2xl p-4 text-xs leading-relaxed shadow-lg msg-text"></div>
+                    <div class="w-8 h-8 rounded-lg bg-card border bd flex items-center justify-center shrink-0 txt font-bold text-[10px] you-label"></div>
+                </div>`);
+            row.querySelector('.msg-text').textContent = text;
+            row.querySelector('.you-label').textContent = t('you');
+        }
+
+        /* ----- Welcome introduction ----- */
+        function introText() {
+            const lines = [t('introHello'), '', t('introCan'), `• ${t('introCan1')}`, `• ${t('introCan2')}`, `• ${t('introCan3')}`];
+            const d = lastSnapshot;
+            // Only mention readings when they are real sensor data.
+            if (d && d.data_source !== 'fallback' && d.indoor && d.outdoor) {
+                const name = c => (I18N[lang][c] ? t(c) : c);
+                lines.push('', t('introStatus')
+                    .replace('{ihi}', d.indoor.heat_index).replace('{icls}', name(d.indoor.classification))
+                    .replace('{ohi}', d.outdoor.heat_index).replace('{ocls}', name(d.outdoor.classification)));
+            }
+            lines.push('', t('introPick'));
+            return lines.join('\n');
+        }
+
+        function renderIntro() {
+            feed().replaceChildren();
+            addBot(introText()).dataset.intro = '1';
+        }
+
+        function updateIntro() {
+            const row = feed().querySelector('[data-intro]');
+            if (row) row.querySelector('.msg-text').textContent = introText();
+        }
+
+        /* ----- Suggested questions ----- */
+        const CHIPS = [
+            ['chipCompare', 'promptCompare'],
+            ['chipValidate', 'promptValidate'],
+            ['chipStudy', 'promptStudy'],
+            ['chipCool', 'promptCool'],
+            ['chipExplain', 'promptExplain'],
+        ];
+
+        function renderChips() {
+            const box = document.getElementById('chips');
+            box.replaceChildren();
+            CHIPS.forEach(([label, prompt]) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn-soft px-3 py-1.5 rounded-full';
+                b.textContent = t(label);
+                b.addEventListener('click', () => usePrompt(prompt));
+                box.appendChild(b);
+            });
+        }
+
+        function usePrompt(promptKey) {
+            if (busy) return;
+            document.getElementById('userInput').value = t(promptKey);
+            document.getElementById('chatForm').requestSubmit();
+        }
+
+        function newChat() {
+            currentChat = null;
+            feedState = 'blank';
+            renderIntro();
+            renderHistory();
+            switchPage('chat');
+            loadLiveData();
+        }
+
+        function setBusy(state) {
+            busy = state;
+            const btn = document.getElementById('sendBtn');
+            btn.disabled = state;
+            btn.style.opacity = state ? '.6' : '';
+        }
+
+        async function sendMessage(e) {
+            e.preventDefault();
+            if (busy) return;
+            const inputEl = document.getElementById('userInput');
+            const message = inputEl.value.trim();
+            if (!message) return;
+
+            // Recent turns give the AI context for follow-up questions.
+            const history = currentChat
+                ? currentChat.messages.slice(-6).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }))
+                : [];
+
+            let chat = currentChat;
+            if (!chat) {
+                chat = startChat(message);
+                currentChat = chat;
+                feedState = 'active';
+            }
+
+            persistMessage(chat, 'user', message);
+            addUser(message);
+            inputEl.value = '';
+            setBusy(true);
+
+            const loadingRow = addRow(`
+                <div class="flex gap-3 max-w-3xl">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white font-bold text-xs" style="background: var(--accent);">AI</div>
+                    <div class="bubble-bot faint rounded-2xl p-4 text-xs flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--accent);"></span>
+                        <span class="loading-text"></span>
+                    </div>
+                </div>`);
+            loadingRow.querySelector('.loading-text').textContent = t('thinking');
+
+            try {
+                const response = await fetch(CHAT_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_message: message, language: lang, history })
+                });
+                const data = await response.json();
+                loadingRow.remove();
+
+                const ok = response.ok && data.advice;
+                let botReply;
+                if (ok) {
+                    botReply = data.advice;
+                    if (data.simulated_room_conditions) applySnapshotToUI(data.simulated_room_conditions);
+                    persistMessage(chat, 'bot', botReply);
+                } else if (data.detail) {
+                    botReply = `${t('apiError')}: ${typeof data.detail === 'object' ? JSON.stringify(data.detail) : data.detail}`;
+                } else {
+                    botReply = t('unexpected');
+                }
+                // The person may have opened another chat while waiting.
+                if (currentChat === chat) addBot(botReply);
+            } catch (err) {
+                loadingRow.remove();
+                if (currentChat === chat) {
+                    const row = addRow(`
+                        <div class="flex gap-3 max-w-3xl">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-xs" style="background: var(--rose); color: #fff;">!</div>
+                            <div class="bubble-err rounded-2xl p-4 text-xs leading-relaxed">
+                                <p class="err-title font-semibold mb-1" style="color: var(--rose);"></p>
+                                <span class="err-body"></span> <code class="err-url"></code>. <span class="err-hint"></span>
+                            </div>
+                        </div>`);
+                    row.querySelector('.err-title').textContent = t('connTitle');
+                    row.querySelector('.err-body').textContent = t('connBody');
+                    row.querySelector('.err-url').textContent = CHAT_API_URL;
+                    row.querySelector('.err-hint').textContent = t('connHint');
+                }
+            } finally {
+                setBusy(false);
+                feed().scrollTop = feed().scrollHeight;
+            }
+        }
+
+        /* =========================================================
+           INIT
+           ========================================================= */
+        document.addEventListener('DOMContentLoaded', () => {
+            const label = document.getElementById('backendLabel');
+            if (label) label.textContent = BASE_URL;
+            applyI18n();
+            loadLiveData();
+            setInterval(loadLiveData, 30000);
+        });
+    </script>
+</body>
+</html>
