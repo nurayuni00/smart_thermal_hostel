@@ -4,154 +4,324 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Thermal Hostel - Web Dashboard</title>
+    <script>
+        // Apply saved theme before first paint so there is no flash of the wrong theme.
+        (function () {
+            var pref = 'auto';
+            try { pref = localStorage.getItem('sth-theme') || 'auto'; } catch (e) {}
+            var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', dark);
+            document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        /* ---------- Theme tokens ---------- */
+        :root {
+            --bg: #f3f5f9;
+            --panel: #ffffff;
+            --header: #ffffff;
+            --card: #f1f5f9;
+            --inset: #ffffff;
+            --border: #dfe5ee;
+            --text: #0f172a;
+            --muted: #475569;
+            --faint: #64748b;
+            --accent: #4f46e5;
+            --accent-text: #4338ca;
+            --scroll-thumb: #cbd5e1;
+
+            --sky: #0369a1;
+            --emerald: #047857;
+            --amber: #b45309;
+            --rose: #be123c;
+            --cyan: #0e7490;
+        }
+        :root.dark {
+            --bg: #0b0f19;
+            --panel: #111827;
+            --header: #0e1422;
+            --card: #182030;
+            --inset: #0f1626;
+            --border: #1e293b;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --faint: #64748b;
+            --accent: #6366f1;
+            --accent-text: #a5b4fc;
+            --scroll-thumb: #334155;
+
+            --sky: #7dd3fc;
+            --emerald: #6ee7b7;
+            --amber: #fcd34d;
+            --rose: #fda4af;
+            --cyan: #67e8f9;
+        }
+
+        body { background: var(--bg); color: var(--text); }
         ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
+
+        /* ---------- Surfaces & text ---------- */
+        .bg-panel   { background: var(--panel); }
+        .bg-header  { background: var(--header); }
+        .bg-card    { background: var(--card); }
+        .bg-inset   { background: var(--inset); }
+        .bd         { border-color: var(--border); }
+        .txt        { color: var(--text); }
+        .muted      { color: var(--muted); }
+        .faint      { color: var(--faint); }
+        .accent-txt { color: var(--accent-text); }
+
+        .btn-soft {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            transition: background-color .15s, color .15s, border-color .15s;
+        }
+        .btn-soft:hover { color: var(--text); border-color: var(--faint); }
+
+        .nav-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            transition: border-color .15s, color .15s;
+        }
+        .nav-item:hover { border-color: var(--faint); color: var(--text); }
+        .nav-item.is-active {
+            background: color-mix(in srgb, var(--accent) 14%, transparent);
+            border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+            color: var(--accent-text);
+        }
+
+        /* ---------- Tone system (cold / comfortable / warm / hot etc.) ---------- */
+        .tone-sky     { --tone: var(--sky); }
+        .tone-emerald { --tone: var(--emerald); }
+        .tone-amber   { --tone: var(--amber); }
+        .tone-rose    { --tone: var(--rose); }
+        .tone-cyan    { --tone: var(--cyan); }
+        .tone-none    { --tone: var(--faint); }
+
+        .tone-txt { color: var(--tone); }
+        .tone-chip {
+            color: var(--tone);
+            background: color-mix(in srgb, var(--tone) 12%, transparent);
+            border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+        }
+        .tone-box {
+            border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+            background: var(--card);
+        }
+        .range {
+            color: var(--tone);
+            background: color-mix(in srgb, var(--tone) 7%, transparent);
+            border: 1px solid color-mix(in srgb, var(--tone) 25%, transparent);
+        }
+        .range.is-active {
+            background: color-mix(in srgb, var(--tone) 20%, transparent);
+            border-color: var(--tone);
+            font-weight: 600;
+        }
+
+        /* ---------- Chat bubbles ---------- */
+        .bubble-bot  { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+        .bubble-user { background: var(--accent); border: 1px solid var(--accent); color: #fff; }
+        .bubble-err  {
+            background: color-mix(in srgb, var(--rose) 10%, var(--panel));
+            border: 1px solid color-mix(in srgb, var(--rose) 40%, transparent);
+            color: var(--text);
+        }
+        .msg-text { white-space: pre-line; }
+
+        .field {
+            background: var(--inset);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .field::placeholder { color: var(--faint); }
+        .field:focus { outline: none; border-color: var(--accent); }
+
+        /* ---------- Settings drawer ---------- */
+        #settingsOverlay {
+            background: rgba(2, 6, 23, .5);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .2s ease, visibility 0s linear .2s;
+        }
+        #settingsOverlay.open { opacity: 1; visibility: visible; transition: opacity .2s ease; }
+
+        #settingsPanel {
+            transform: translateX(100%);
+            visibility: hidden;
+            transition: transform .25s ease, visibility 0s linear .25s;
+            background: var(--panel);
+            border-left: 1px solid var(--border);
+        }
+        #settingsPanel.open { transform: translateX(0); visibility: visible; transition: transform .25s ease; }
+
+        .opt {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            transition: border-color .15s, color .15s, background-color .15s;
+        }
+        .opt:hover { border-color: var(--faint); color: var(--text); }
+        .opt[aria-pressed="true"], .opt[aria-checked="true"] {
+            background: color-mix(in srgb, var(--accent) 14%, transparent);
+            border-color: var(--accent);
+            color: var(--accent-text);
+        }
+        .opt .tick { opacity: 0; }
+        .opt[aria-checked="true"] .tick { opacity: 1; }
+
+        button:focus-visible, a:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #settingsPanel, #settingsOverlay { transition: none !important; }
+        }
     </style>
 </head>
-<body class="bg-[#0b0f19] text-slate-200 font-sans min-h-screen md:h-screen flex flex-col md:flex-row md:overflow-hidden">
+<body class="font-sans min-h-screen md:h-screen flex flex-col md:flex-row md:overflow-hidden">
 
     <!-- LEFT SIDEBAR: INDOOR vs OUTDOOR LIVE DATA, HEAT INDEX CLASSIFICATION & NAVIGATION -->
-    <aside class="w-full md:w-[450px] bg-[#111827] border-b md:border-b-0 md:border-r border-slate-800 flex flex-col shrink-0 overflow-y-auto">
+    <aside class="w-full md:w-[450px] bg-panel border-b md:border-b-0 md:border-r bd flex flex-col shrink-0 overflow-y-auto">
         <!-- Brand Header -->
-        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="p-4 border-b bd flex items-center justify-between">
             <div class="flex items-center space-x-3">
-                <div class="p-2 bg-indigo-600/20 rounded-xl border border-indigo-500/30 text-indigo-400">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="p-2 rounded-xl border accent-txt" style="background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 35%, transparent);">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                     </svg>
                 </div>
                 <div>
-                    <h1 class="font-bold text-slate-100 text-sm tracking-wide">Smart Thermal Hostel</h1>
-                    <p class="text-xs text-indigo-400 font-medium">Web Dashboard &amp; AI Advisor</p>
+                    <h1 class="font-bold txt text-sm tracking-wide" data-i18n="appTitle">Smart Thermal Hostel</h1>
+                    <p class="text-xs accent-txt font-medium" data-i18n="appSub">Web Dashboard &amp; AI Advisor</p>
                 </div>
             </div>
-            <button onclick="clearChat()" class="p-2 text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-800 rounded-lg transition text-xs flex items-center gap-1">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                New
-            </button>
+            <div class="flex items-center gap-2">
+                <button onclick="clearChat()" class="btn-soft p-2 rounded-lg text-xs flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    <span data-i18n="newChat">New</span>
+                </button>
+                <!-- Settings (mobile: shown here because this is the top of the page) -->
+                <button type="button" onclick="openSettings(this)" class="btn-soft p-2 rounded-lg md:hidden" data-i18n-aria="settings" aria-label="Settings" aria-haspopup="dialog">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <!-- LIVE DATA: SEPARATED INDOOR ROOM & OUTDOOR SECTIONS -->
-        <div class="p-4 border-b border-slate-800/80 bg-slate-900/40 space-y-3">
+        <div class="p-4 border-b bd space-y-3">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Live Environment Data</span>
-                <span id="liveBadge" class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full mr-1.5 animate-pulse"></span>
-                    Auto-Sync
+                <span class="text-xs font-semibold muted uppercase tracking-wider" data-i18n="liveData">Live Environment Data</span>
+                <span class="tone-emerald tone-chip inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full mr-1.5 animate-pulse" style="background: var(--tone);"></span>
+                    <span data-i18n="autoSync">Auto-Sync</span>
                 </span>
             </div>
 
             <!-- SECTION 1: INDOOR ROOM -->
-            <div class="bg-slate-800/40 p-3 rounded-xl border border-amber-500/30 space-y-2.5 text-xs">
+            <div class="tone-amber tone-box p-3 rounded-xl space-y-2.5 text-xs">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold text-amber-300 uppercase tracking-wider">Indoor Room</span>
-                    <span id="indoor-class-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-amber-300">
-                        Loading...
-                    </span>
+                    <span class="tone-txt text-[11px] font-bold uppercase tracking-wider" data-i18n="indoor">Indoor Room</span>
+                    <span id="indoor-class-badge" class="tone-none tone-chip px-2 py-0.5 rounded text-[11px] font-bold" data-i18n="loading">Loading...</span>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
-                        <p class="text-slate-400 text-[10px]">Temperature</p>
-                        <p class="text-amber-400 font-bold text-sm mt-0.5" id="indoor-temp">--°C</p>
+                    <div class="bg-inset border bd p-2 rounded-lg">
+                        <p class="faint text-[10px]" data-i18n="temperature">Temperature</p>
+                        <p class="tone-amber tone-txt font-bold text-sm mt-0.5" id="indoor-temp">--°C</p>
                     </div>
-                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
-                        <p class="text-slate-400 text-[10px]">Humidity</p>
-                        <p class="text-cyan-400 font-bold text-sm mt-0.5" id="indoor-humidity">--%</p>
+                    <div class="bg-inset border bd p-2 rounded-lg">
+                        <p class="faint text-[10px]" data-i18n="humidity">Humidity</p>
+                        <p class="tone-cyan tone-txt font-bold text-sm mt-0.5" id="indoor-humidity">--%</p>
                     </div>
-                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
-                        <p class="text-slate-400 text-[10px]">Heat Index</p>
-                        <p class="text-rose-400 font-bold text-sm mt-0.5" id="indoor-hi">--°C</p>
+                    <div class="bg-inset border bd p-2 rounded-lg">
+                        <p class="faint text-[10px]" data-i18n="heatIndex">Heat Index</p>
+                        <p class="tone-rose tone-txt font-bold text-sm mt-0.5" id="indoor-hi">--°C</p>
                     </div>
                 </div>
             </div>
 
             <!-- SECTION 2: OUTDOOR -->
-            <div class="bg-slate-800/40 p-3 rounded-xl border border-sky-500/30 space-y-2.5 text-xs">
+            <div class="tone-sky tone-box p-3 rounded-xl space-y-2.5 text-xs">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold text-sky-300 uppercase tracking-wider">Outdoor</span>
-                    <span id="outdoor-class-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-sky-300">
-                        Loading...
-                    </span>
+                    <span class="tone-txt text-[11px] font-bold uppercase tracking-wider" data-i18n="outdoor">Outdoor</span>
+                    <span id="outdoor-class-badge" class="tone-none tone-chip px-2 py-0.5 rounded text-[11px] font-bold" data-i18n="loading">Loading...</span>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
-                        <p class="text-slate-400 text-[10px]">Temperature</p>
-                        <p class="text-sky-400 font-bold text-sm mt-0.5" id="outdoor-temp">--°C</p>
+                    <div class="bg-inset border bd p-2 rounded-lg">
+                        <p class="faint text-[10px]" data-i18n="temperature">Temperature</p>
+                        <p class="tone-sky tone-txt font-bold text-sm mt-0.5" id="outdoor-temp">--°C</p>
                     </div>
-                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
-                        <p class="text-slate-400 text-[10px]">Humidity</p>
-                        <p class="text-cyan-400 font-bold text-sm mt-0.5" id="outdoor-humidity">--%</p>
+                    <div class="bg-inset border bd p-2 rounded-lg">
+                        <p class="faint text-[10px]" data-i18n="humidity">Humidity</p>
+                        <p class="tone-cyan tone-txt font-bold text-sm mt-0.5" id="outdoor-humidity">--%</p>
                     </div>
-                    <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/60">
-                        <p class="text-slate-400 text-[10px]">Heat Index</p>
-                        <p class="text-rose-400 font-bold text-sm mt-0.5" id="outdoor-hi">--°C</p>
+                    <div class="bg-inset border bd p-2 rounded-lg">
+                        <p class="faint text-[10px]" data-i18n="heatIndex">Heat Index</p>
+                        <p class="tone-rose tone-txt font-bold text-sm mt-0.5" id="outdoor-hi">--°C</p>
                     </div>
                 </div>
             </div>
 
             <!-- HEAT INDEX CLASSIFICATION SCALE -->
-            <div class="bg-slate-800/30 p-2.5 rounded-xl border border-slate-700/60 text-xs">
-                <p class="text-[10px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+            <div class="bg-card border bd p-2.5 rounded-xl text-xs">
+                <p class="text-[10px] font-semibold muted uppercase tracking-wider mb-1.5" data-i18n="scaleTitle">
                     Classification Scale (Based on Heat Index °C)
                 </p>
                 <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-                    <div id="range-cold" class="p-1.5 rounded border border-sky-500/20 bg-sky-500/5 text-sky-300">
-                        <span class="font-semibold">Cold:</span> &lt; 24.0°C
-                    </div>
-                    <div id="range-comfortable" class="p-1.5 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-300">
-                        <span class="font-semibold">Comfortable:</span> 24.0°C to &lt; 28.0°C
-                    </div>
-                    <div id="range-warm" class="p-1.5 rounded border border-amber-500/20 bg-amber-500/5 text-amber-300">
-                        <span class="font-semibold">Warm:</span> 28.0°C to &lt; 34.0°C
-                    </div>
-                    <div id="range-hot" class="p-1.5 rounded border border-rose-500/20 bg-rose-500/5 text-rose-300">
-                        <span class="font-semibold">Hot:</span> &ge; 34.0°C
-                    </div>
+                    <div id="range-Cold" class="range tone-sky p-1.5 rounded"><span class="font-semibold" data-i18n="Cold">Cold</span>: &lt; 24.0°C</div>
+                    <div id="range-Comfortable" class="range tone-emerald p-1.5 rounded"><span class="font-semibold" data-i18n="Comfortable">Comfortable</span>: 24.0°C – &lt; 28.0°C</div>
+                    <div id="range-Warm" class="range tone-amber p-1.5 rounded"><span class="font-semibold" data-i18n="Warm">Warm</span>: 28.0°C – &lt; 34.0°C</div>
+                    <div id="range-Hot" class="range tone-rose p-1.5 rounded"><span class="font-semibold" data-i18n="Hot">Hot</span>: &ge; 34.0°C</div>
                 </div>
             </div>
         </div>
 
         <!-- SIDE PANEL NAVIGATION & TELEGRAM BOT LINK -->
         <nav class="p-4 space-y-2 text-xs">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Dashboard Pages &amp; Tools</p>
+            <p class="text-[11px] font-semibold muted uppercase tracking-wider mb-2" data-i18n="navTitle">Dashboard Pages &amp; Tools</p>
 
             <!-- Page 1: Chatbot Advisor -->
-            <button id="nav-chat" onclick="switchPage('chat')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-200 font-medium transition">
+            <button id="nav-chat" onclick="switchPage('chat')" class="nav-item is-active w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
                 <span class="flex items-center gap-2.5">
-                    <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
                     </svg>
-                    AI Thermal Chatbot
+                    <span data-i18n="navChat">AI Thermal Chatbot</span>
                 </span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Active</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded" style="background: color-mix(in srgb, var(--accent) 18%, transparent);" data-i18n="active">Active</span>
             </button>
 
             <!-- Page 2: Future Prediction Graph -->
-            <button id="nav-graph" onclick="switchPage('graph')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700/60 text-slate-300 font-medium transition">
-                <span class="flex items-center gap-2.5">
-                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="nav-graph" onclick="switchPage('graph')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
+                <span class="flex items-center gap-2.5 text-left">
+                    <svg class="w-4 h-4 shrink-0" style="color: var(--emerald);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
                     </svg>
-                    Prediction Graph (Real vs Synthetic)
+                    <span data-i18n="navGraph">Prediction Graph (Real vs Synthetic)</span>
                 </span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">Pending Data</span>
+                <span class="tone-amber tone-chip text-[10px] px-1.5 py-0.5 rounded shrink-0 ml-2" data-i18n="pending">Pending Data</span>
             </button>
 
             <!-- External Link: Telegram Realtime Sensor Bot -->
             <a href="https://t.me/thermalhostel_g13_bot" target="_blank" rel="noopener noreferrer"
                title="Open @thermalhostel_g13_bot for real-time sensor readings"
-               class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 font-medium transition">
+               class="tone-sky tone-chip w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
                 <span class="flex items-center gap-2.5">
-                    <svg class="w-4 h-4 text-sky-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
                     </svg>
-                    Telegram Sensor Bot (@thermalhostel_g13_bot)
+                    <span><span data-i18n="telegram">Telegram Sensor Bot</span> (@thermalhostel_g13_bot)</span>
                 </span>
-                <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                 </svg>
             </a>
@@ -159,56 +329,53 @@
 
         <div class="flex-1"></div>
 
-        <div class="p-3 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
-            <span>Engine: FastAPI + DeepSeek</span>
-            <span class="text-indigo-400">Firebase Live</span>
+        <div class="p-3 border-t bd text-[11px] faint flex items-center justify-between">
+            <span data-i18n="engine">Engine: FastAPI + DeepSeek</span>
+            <span class="accent-txt" data-i18n="firebaseLive">Firebase Live</span>
         </div>
     </aside>
 
     <!-- RIGHT MAIN CONTENT AREA -->
-    <main class="flex-1 flex flex-col min-h-[70vh] md:h-full bg-[#0b0f19] overflow-hidden">
+    <main class="flex-1 flex flex-col min-h-[70vh] md:h-full overflow-hidden" style="background: var(--bg);">
 
         <!-- VIEW 1: CHATBOT SPACE -->
         <div id="page-chat" class="flex-1 flex flex-col h-full overflow-hidden">
-            <header class="h-14 border-b border-slate-800 flex items-center justify-between px-6 bg-[#0e1422] shrink-0">
+            <header class="h-14 border-b bd flex items-center justify-between px-6 bg-header shrink-0">
                 <div class="flex items-center space-x-2">
-                    <div class="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
-                    <h2 class="text-xs font-medium text-slate-300">Chatbot Space</h2>
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--emerald);"></div>
+                    <h2 class="text-xs font-medium muted" data-i18n="chatSpace">Chatbot Space</h2>
                 </div>
-                <div class="text-xs text-slate-400">
-                    Backend: <code id="backendLabel" class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">https://smart-thermal-hostel.onrender.com</code>
+                <div class="flex items-center gap-3">
+                    <div class="hidden lg:block text-xs faint">
+                        <span data-i18n="backend">Backend</span>: <code id="backendLabel" class="accent-txt bg-card px-1.5 py-0.5 rounded">https://smart-thermal-hostel.onrender.com</code>
+                    </div>
+                    <button type="button" onclick="openSettings(this)" class="btn-soft hidden md:inline-flex p-2 rounded-lg" data-i18n-aria="settings" aria-label="Settings" aria-haspopup="dialog">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
                 </div>
             </header>
 
             <!-- Message Feed Container -->
-            <div id="chatFeed" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
-                <div class="flex gap-3 max-w-3xl">
-                    <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
-                    <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-200 leading-relaxed shadow-lg">
-                        <p class="font-semibold text-indigo-300 mb-1">Smart Thermal Advisor</p>
-                        Live Indoor Room and Outdoor temperature, humidity, heat index, and heat-index classifications load automatically on the left. Ask me to compare both sections or validate high-heat alerts.
-                    </div>
-                </div>
-            </div>
+            <div id="chatFeed" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4" aria-live="polite"></div>
 
             <!-- Suggested Prompt Chips -->
             <div class="px-6 py-2 flex flex-wrap gap-2 text-xs">
-                <button onclick="usePrompt('Compare the Indoor Room and Outdoor heat index classifications right now and tell me what to do.')" class="bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition">
-                    Compare Indoor vs. Outdoor
-                </button>
-                <button onclick="usePrompt('Is the high-heat alert accurate right now based on the Indoor Room heat index classification?')" class="bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition">
-                    Validate high-heat alert
-                </button>
+                <button type="button" onclick="usePrompt('promptCompare')" class="btn-soft px-3 py-1.5 rounded-full" data-i18n="chipCompare">Compare Indoor vs. Outdoor</button>
+                <button type="button" onclick="usePrompt('promptValidate')" class="btn-soft px-3 py-1.5 rounded-full" data-i18n="chipValidate">Validate high-heat alert</button>
             </div>
 
             <!-- Input Box Section -->
-            <div class="p-4 md:p-5 border-t border-slate-800/80 bg-[#0e1422]">
+            <div class="p-4 md:p-5 border-t bd bg-header">
                 <form id="chatForm" onsubmit="sendMessage(event)" class="max-w-4xl mx-auto relative flex items-center">
-                    <input type="text" id="userInput" required placeholder="Ask about Indoor vs. Outdoor heat index classification, comfort, or alerts..."
-                           class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-3 pr-24 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition shadow-inner">
-                    <button type="submit" id="sendBtn" class="absolute right-2 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition flex items-center gap-1 shadow-md">
-                        <span>Send</span>
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    <input type="text" id="userInput" required data-i18n-placeholder="placeholder"
+                           placeholder="Ask about Indoor vs. Outdoor heat index classification, comfort, or alerts..."
+                           class="field w-full rounded-xl px-4 py-3 pr-28 text-xs transition shadow-inner">
+                    <button type="submit" id="sendBtn" class="absolute right-2 px-4 py-1.5 text-white text-xs font-medium rounded-lg transition flex items-center gap-1 shadow-md hover:opacity-90" style="background: var(--accent);">
+                        <span data-i18n="send">Send</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </button>
                 </form>
             </div>
@@ -216,25 +383,33 @@
 
         <!-- VIEW 2: FUTURE PREDICTION GRAPH -->
         <div id="page-graph" class="hidden flex-1 flex flex-col h-full overflow-y-auto">
-            <header class="h-14 border-b border-slate-800 flex items-center justify-between px-6 bg-[#0e1422] shrink-0">
+            <header class="h-14 border-b bd flex items-center justify-between px-6 bg-header shrink-0">
                 <div class="flex items-center space-x-2">
-                    <div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
-                    <h2 class="text-xs font-medium text-slate-300">Indoor Temperature Prediction Graph</h2>
+                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--amber);"></div>
+                    <h2 class="text-xs font-medium muted" data-i18n="graphHeader">Indoor Temperature Prediction Graph</h2>
                 </div>
-                <button onclick="switchPage('chat')" class="text-xs text-indigo-400 hover:text-indigo-300">
-                    &larr; Back to Chatbot
-                </button>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="switchPage('chat')" class="text-xs accent-txt hover:underline">
+                        &larr; <span data-i18n="back">Back to Chatbot</span>
+                    </button>
+                    <button type="button" onclick="openSettings(this)" class="btn-soft hidden md:inline-flex p-2 rounded-lg" data-i18n-aria="settings" aria-label="Settings" aria-haspopup="dialog">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                </div>
             </header>
 
             <div class="p-6 max-w-4xl w-full mx-auto space-y-4">
-                <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 text-center space-y-3">
-                    <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-card border bd rounded-2xl p-6 text-center space-y-3">
+                    <div class="w-12 h-12 rounded-2xl border accent-txt flex items-center justify-center mx-auto" style="background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 35%, transparent);">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
                         </svg>
                     </div>
-                    <h3 class="text-sm font-semibold text-slate-100">Real-Time vs. Synthetic Indoor Temperature Prediction</h3>
-                    <p class="text-xs text-slate-400 max-w-lg mx-auto leading-relaxed">
+                    <h3 class="text-sm font-semibold txt" data-i18n="graphTitle">Real-Time vs. Synthetic Indoor Temperature Prediction</h3>
+                    <p class="text-xs muted max-w-lg mx-auto leading-relaxed" data-i18n="graphDesc">
                         This graph panel is reserved for comparing live Firebase indoor room temperature with your teammate's synthetic indoor prediction dataset.
                     </p>
                 </div>
@@ -242,56 +417,401 @@
         </div>
     </main>
 
+    <!-- SETTINGS SIDE PANEL -->
+    <div id="settingsOverlay" class="fixed inset-0 z-40" onclick="closeSettings()" aria-hidden="true"></div>
+    <aside id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"
+           class="fixed top-0 right-0 h-full w-[340px] max-w-full z-50 flex flex-col shadow-2xl">
+        <div class="h-14 px-5 border-b bd flex items-center justify-between shrink-0">
+            <h2 id="settingsTitle" class="text-sm font-semibold txt" data-i18n="settings">Settings</h2>
+            <button type="button" id="settingsClose" onclick="closeSettings()" class="btn-soft p-1.5 rounded-lg" data-i18n-aria="close" aria-label="Close">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5 space-y-7 text-xs">
+            <!-- Appearance -->
+            <section>
+                <h3 class="font-semibold txt mb-1" data-i18n="appearance">Appearance</h3>
+                <p class="faint mb-3" id="themeHint"></p>
+                <div class="grid grid-cols-3 gap-2" role="group" aria-labelledby="settingsTitle">
+                    <button type="button" class="opt rounded-xl py-3 flex flex-col items-center gap-1.5" data-theme="light" onclick="setTheme('light')" aria-pressed="false">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        <span data-i18n="themeLight">Light</span>
+                    </button>
+                    <button type="button" class="opt rounded-xl py-3 flex flex-col items-center gap-1.5" data-theme="dark" onclick="setTheme('dark')" aria-pressed="false">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                        <span data-i18n="themeDark">Dark</span>
+                    </button>
+                    <button type="button" class="opt rounded-xl py-3 flex flex-col items-center gap-1.5" data-theme="auto" onclick="setTheme('auto')" aria-pressed="false">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        <span data-i18n="themeAuto">Auto</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Language -->
+            <section>
+                <h3 class="font-semibold txt mb-1" data-i18n="language">Language</h3>
+                <p class="faint mb-3" data-i18n="languageHint">Changes the dashboard and the language of chatbot replies.</p>
+                <div class="space-y-2" role="radiogroup" aria-labelledby="settingsTitle">
+                    <button type="button" role="radio" class="opt w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between text-left" data-lang="en" onclick="setLanguage('en')" aria-checked="false">
+                        <span>English</span>
+                        <svg class="tick w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </button>
+                    <button type="button" role="radio" class="opt w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between text-left" data-lang="ms" onclick="setLanguage('ms')" aria-checked="false">
+                        <span>Bahasa Melayu</span>
+                        <svg class="tick w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </button>
+                    <button type="button" role="radio" class="opt w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between text-left" data-lang="zh" onclick="setLanguage('zh')" aria-checked="false">
+                        <span>中文（简体）</span>
+                        <svg class="tick w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </aside>
+
     <script>
         const BASE_URL = 'https://smart-thermal-hostel.onrender.com';
         const LIVE_API_URL = `${BASE_URL}/live-data`;
         const CHAT_API_URL = `${BASE_URL}/chat`;
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const label = document.getElementById('backendLabel');
-            if (label) label.innerText = BASE_URL;
-            loadLiveData();
-            setInterval(loadLiveData, 30000);
-        });
+        /* =========================================================
+           TRANSLATIONS
+           ========================================================= */
+        const I18N = {
+            en: {
+                appTitle: 'Smart Thermal Hostel',
+                appSub: 'Web Dashboard & AI Advisor',
+                newChat: 'New',
+                liveData: 'Live Environment Data',
+                autoSync: 'Auto-Sync',
+                indoor: 'Indoor Room',
+                outdoor: 'Outdoor',
+                temperature: 'Temperature',
+                humidity: 'Humidity',
+                heatIndex: 'Heat Index',
+                loading: 'Loading...',
+                offline: 'Offline',
+                scaleTitle: 'Classification Scale (Based on Heat Index °C)',
+                Cold: 'Cold', Comfortable: 'Comfortable', Warm: 'Warm', Hot: 'Hot',
+                navTitle: 'Dashboard Pages & Tools',
+                navChat: 'AI Thermal Chatbot',
+                active: 'Active',
+                navGraph: 'Prediction Graph (Real vs Synthetic)',
+                pending: 'Pending Data',
+                telegram: 'Telegram Sensor Bot',
+                engine: 'Engine: FastAPI + DeepSeek',
+                firebaseLive: 'Firebase Live',
+                chatSpace: 'Chatbot Space',
+                backend: 'Backend',
+                advisorName: 'Smart Thermal Advisor',
+                welcome: 'Live Indoor Room and Outdoor temperature, humidity, heat index, and heat-index classifications load automatically on the left. Ask me to compare both sections or validate high-heat alerts.',
+                welcomeNew: 'New conversation started! Indoor Room and Outdoor heat index metrics remain synced on the left.',
+                chipCompare: 'Compare Indoor vs. Outdoor',
+                chipValidate: 'Validate high-heat alert',
+                promptCompare: 'Compare the Indoor Room and Outdoor heat index classifications right now and tell me what to do.',
+                promptValidate: 'Is the high-heat alert accurate right now based on the Indoor Room heat index classification?',
+                placeholder: 'Ask about Indoor vs. Outdoor heat index classification, comfort, or alerts...',
+                send: 'Send',
+                you: 'You',
+                thinking: 'Fetching live Firebase data & analyzing...',
+                apiError: 'API Error',
+                unexpected: 'Received unexpected response from server.',
+                connTitle: 'Connection Refused',
+                connBody: 'Could not connect to FastAPI backend at',
+                connHint: 'Check your Render deployment status or BASE_URL.',
+                graphHeader: 'Indoor Temperature Prediction Graph',
+                back: 'Back to Chatbot',
+                graphTitle: 'Real-Time vs. Synthetic Indoor Temperature Prediction',
+                graphDesc: "This graph panel is reserved for comparing live Firebase indoor room temperature with your teammate's synthetic indoor prediction dataset.",
+                settings: 'Settings',
+                close: 'Close',
+                appearance: 'Appearance',
+                themeLight: 'Light',
+                themeDark: 'Dark',
+                themeAuto: 'Auto',
+                hintLight: 'Always use the light theme.',
+                hintDark: 'Always use the dark theme.',
+                hintAuto: 'Follows your device setting. Currently:',
+                currentLight: 'light',
+                currentDark: 'dark',
+                language: 'Language',
+                languageHint: 'Changes the dashboard and the language of chatbot replies.'
+            },
+            ms: {
+                appTitle: 'Smart Thermal Hostel',
+                appSub: 'Papan Pemuka Web & Penasihat AI',
+                newChat: 'Baharu',
+                liveData: 'Data Persekitaran Langsung',
+                autoSync: 'Segerak Auto',
+                indoor: 'Bilik Dalaman',
+                outdoor: 'Luaran',
+                temperature: 'Suhu',
+                humidity: 'Kelembapan',
+                heatIndex: 'Indeks Haba',
+                loading: 'Memuatkan...',
+                offline: 'Luar talian',
+                scaleTitle: 'Skala Pengelasan (Berdasarkan Indeks Haba °C)',
+                Cold: 'Sejuk', Comfortable: 'Selesa', Warm: 'Hangat', Hot: 'Panas',
+                navTitle: 'Halaman & Alat Papan Pemuka',
+                navChat: 'Chatbot Terma AI',
+                active: 'Aktif',
+                navGraph: 'Graf Ramalan (Sebenar vs Sintetik)',
+                pending: 'Menunggu Data',
+                telegram: 'Bot Sensor Telegram',
+                engine: 'Enjin: FastAPI + DeepSeek',
+                firebaseLive: 'Firebase Langsung',
+                chatSpace: 'Ruang Chatbot',
+                backend: 'Bahagian belakang',
+                advisorName: 'Penasihat Terma Pintar',
+                welcome: 'Suhu, kelembapan, indeks haba dan pengelasan indeks haba bagi Bilik Dalaman dan Luaran dimuatkan secara automatik di sebelah kiri. Minta saya membandingkan kedua-duanya atau menyemak amaran haba tinggi.',
+                welcomeNew: 'Perbualan baharu dimulakan! Metrik indeks haba Bilik Dalaman dan Luaran kekal disegerakkan di sebelah kiri.',
+                chipCompare: 'Banding Dalaman vs. Luaran',
+                chipValidate: 'Semak amaran haba tinggi',
+                promptCompare: 'Bandingkan pengelasan indeks haba Bilik Dalaman dan Luaran sekarang dan beritahu saya apa yang perlu dilakukan.',
+                promptValidate: 'Adakah amaran haba tinggi tepat sekarang berdasarkan pengelasan indeks haba Bilik Dalaman?',
+                placeholder: 'Tanya tentang pengelasan indeks haba Dalaman vs. Luaran, keselesaan atau amaran...',
+                send: 'Hantar',
+                you: 'Anda',
+                thinking: 'Mengambil data Firebase langsung & menganalisis...',
+                apiError: 'Ralat API',
+                unexpected: 'Respons tidak dijangka diterima daripada pelayan.',
+                connTitle: 'Sambungan Ditolak',
+                connBody: 'Tidak dapat bersambung ke bahagian belakang FastAPI di',
+                connHint: 'Semak status penempatan Render atau BASE_URL anda.',
+                graphHeader: 'Graf Ramalan Suhu Dalaman',
+                back: 'Kembali ke Chatbot',
+                graphTitle: 'Ramalan Suhu Dalaman: Masa Nyata vs. Sintetik',
+                graphDesc: 'Panel graf ini dikhaskan untuk membandingkan suhu bilik dalaman Firebase secara langsung dengan set data ramalan dalaman sintetik rakan sepasukan anda.',
+                settings: 'Tetapan',
+                close: 'Tutup',
+                appearance: 'Penampilan',
+                themeLight: 'Cerah',
+                themeDark: 'Gelap',
+                themeAuto: 'Auto',
+                hintLight: 'Sentiasa guna tema cerah.',
+                hintDark: 'Sentiasa guna tema gelap.',
+                hintAuto: 'Mengikut tetapan peranti anda. Sekarang:',
+                currentLight: 'cerah',
+                currentDark: 'gelap',
+                language: 'Bahasa',
+                languageHint: 'Menukar paparan papan pemuka dan bahasa balasan chatbot.'
+            },
+            zh: {
+                appTitle: 'Smart Thermal Hostel',
+                appSub: '网页仪表板与 AI 顾问',
+                newChat: '新对话',
+                liveData: '实时环境数据',
+                autoSync: '自动同步',
+                indoor: '室内房间',
+                outdoor: '室外',
+                temperature: '温度',
+                humidity: '湿度',
+                heatIndex: '热指数',
+                loading: '加载中...',
+                offline: '离线',
+                scaleTitle: '分类标准（基于热指数 °C）',
+                Cold: '寒冷', Comfortable: '舒适', Warm: '温暖', Hot: '炎热',
+                navTitle: '仪表板页面与工具',
+                navChat: 'AI 热环境聊天机器人',
+                active: '当前',
+                navGraph: '预测图表（真实 vs 合成）',
+                pending: '等待数据',
+                telegram: 'Telegram 传感器机器人',
+                engine: '引擎：FastAPI + DeepSeek',
+                firebaseLive: 'Firebase 实时',
+                chatSpace: '聊天空间',
+                backend: '后端',
+                advisorName: '智能热环境顾问',
+                welcome: '室内房间和室外的温度、湿度、热指数及热指数分类会自动显示在左侧。你可以让我比较两者，或核实高温警报是否准确。',
+                welcomeNew: '已开始新对话！室内房间和室外的热指数数据仍会同步显示在左侧。',
+                chipCompare: '比较室内与室外',
+                chipValidate: '核实高温警报',
+                promptCompare: '请比较当前室内房间和室外的热指数分类，并告诉我该怎么做。',
+                promptValidate: '根据室内房间的热指数分类，目前的高温警报准确吗？',
+                placeholder: '询问室内与室外热指数分类、舒适度或警报……',
+                send: '发送',
+                you: '你',
+                thinking: '正在获取 Firebase 实时数据并分析……',
+                apiError: 'API 错误',
+                unexpected: '收到服务器的意外响应。',
+                connTitle: '连接被拒绝',
+                connBody: '无法连接到 FastAPI 后端：',
+                connHint: '请检查 Render 部署状态或 BASE_URL。',
+                graphHeader: '室内温度预测图表',
+                back: '返回聊天机器人',
+                graphTitle: '实时与合成室内温度预测对比',
+                graphDesc: '此图表面板用于对比 Firebase 实时室内房间温度与队友的合成室内预测数据集。',
+                settings: '设置',
+                close: '关闭',
+                appearance: '外观',
+                themeLight: '浅色',
+                themeDark: '深色',
+                themeAuto: '自动',
+                hintLight: '始终使用浅色主题。',
+                hintDark: '始终使用深色主题。',
+                hintAuto: '跟随设备设置。当前为：',
+                currentLight: '浅色',
+                currentDark: '深色',
+                language: '语言',
+                languageHint: '切换仪表板和聊天机器人回复的语言。'
+            }
+        };
 
-        function switchPage(page) {
-            const chatPage = document.getElementById('page-chat');
-            const graphPage = document.getElementById('page-graph');
-            const navChat = document.getElementById('nav-chat');
-            const navGraph = document.getElementById('nav-graph');
+        const HTML_LANG = { en: 'en', ms: 'ms', zh: 'zh-CN' };
 
-            if (page === 'graph') {
-                chatPage.classList.add('hidden');
-                graphPage.classList.remove('hidden');
-                navGraph.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-200 font-medium transition";
-                navChat.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700/60 text-slate-300 font-medium transition";
-            } else {
-                graphPage.classList.add('hidden');
-                chatPage.classList.remove('hidden');
-                navChat.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-200 font-medium transition";
-                navGraph.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-800 border border-slate-700/60 text-slate-300 font-medium transition";
+        /* =========================================================
+           STATE + SAFE STORAGE
+           ========================================================= */
+        function store(key, value) {
+            try {
+                if (value === undefined) return localStorage.getItem(key);
+                localStorage.setItem(key, value);
+            } catch (e) { /* storage unavailable: fine, setting just won't persist */ }
+            return null;
+        }
+
+        function detectLanguage() {
+            const saved = store('sth-lang');
+            if (saved && I18N[saved]) return saved;
+            const nav = (navigator.language || 'en').toLowerCase();
+            if (nav.startsWith('ms')) return 'ms';
+            if (nav.startsWith('zh')) return 'zh';
+            return 'en';
+        }
+
+        let lang = detectLanguage();
+        let themePref = ['light', 'dark', 'auto'].includes(store('sth-theme')) ? store('sth-theme') : 'auto';
+        let lastSnapshot = null;
+        let liveOffline = false;
+        let feedState = 'welcome'; // 'welcome' | 'new' | 'active'
+        let settingsOpener = null;
+
+        function t(key) {
+            return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+        }
+
+        /* =========================================================
+           THEME
+           ========================================================= */
+        const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function resolvedTheme() {
+            return themePref === 'auto' ? (darkQuery.matches ? 'dark' : 'light') : themePref;
+        }
+
+        function applyTheme() {
+            const dark = resolvedTheme() === 'dark';
+            document.documentElement.classList.toggle('dark', dark);
+            document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+
+            document.querySelectorAll('[data-theme]').forEach(btn => {
+                btn.setAttribute('aria-pressed', String(btn.dataset.theme === themePref));
+            });
+
+            const hint = document.getElementById('themeHint');
+            if (hint) {
+                if (themePref === 'light') hint.textContent = t('hintLight');
+                else if (themePref === 'dark') hint.textContent = t('hintDark');
+                else hint.textContent = `${t('hintAuto')} ${dark ? t('currentDark') : t('currentLight')}`;
             }
         }
 
-        function classifyByHeatIndex(hi) {
-            const val = Number(hi);
-            if (Number.isNaN(val)) return "Offline";
-            if (val < 24.0) return "Cold";
-            if (val < 28.0) return "Comfortable";
-            if (val < 34.0) return "Warm";
-            return "Hot";
+        function setTheme(pref) {
+            themePref = pref;
+            store('sth-theme', pref);
+            applyTheme();
         }
 
-        function getBadgeStyle(label) {
-            if (label === "Cold") return "px-2 py-0.5 rounded text-[11px] font-bold bg-sky-500/15 border border-sky-400/50 text-sky-300";
-            if (label === "Comfortable") return "px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/15 border border-emerald-400/50 text-emerald-300";
-            if (label === "Warm") return "px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/15 border border-amber-400/50 text-amber-300";
-            if (label === "Hot") return "px-2 py-0.5 rounded text-[11px] font-bold bg-rose-500/15 border border-rose-400/50 text-rose-300";
-            return "px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-400";
+        // In "Auto", follow the device if it changes while the page is open.
+        darkQuery.addEventListener('change', () => { if (themePref === 'auto') applyTheme(); });
+
+        /* =========================================================
+           LANGUAGE
+           ========================================================= */
+        function applyI18n() {
+            document.documentElement.lang = HTML_LANG[lang];
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+            document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+
+            document.querySelectorAll('[data-lang]').forEach(btn => {
+                btn.setAttribute('aria-checked', String(btn.dataset.lang === lang));
+            });
+
+            applyTheme();                      // refreshes the translated theme hint
+            if (lastSnapshot) applySnapshotToUI(lastSnapshot);
+            else if (liveOffline) renderOffline();
+            if (feedState !== 'active') renderIntro();
+        }
+
+        function setLanguage(code) {
+            if (!I18N[code]) return;
+            lang = code;
+            store('sth-lang', code);
+            applyI18n();
+        }
+
+        /* =========================================================
+           SETTINGS PANEL
+           ========================================================= */
+        function openSettings(opener) {
+            settingsOpener = opener || null;
+            document.getElementById('settingsOverlay').classList.add('open');
+            document.getElementById('settingsPanel').classList.add('open');
+            document.getElementById('settingsClose').focus();
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsOverlay').classList.remove('open');
+            document.getElementById('settingsPanel').classList.remove('open');
+            if (settingsOpener) settingsOpener.focus();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.getElementById('settingsPanel').classList.contains('open')) {
+                closeSettings();
+            }
+        });
+
+        /* =========================================================
+           PAGES
+           ========================================================= */
+        function switchPage(page) {
+            const showGraph = page === 'graph';
+            document.getElementById('page-chat').classList.toggle('hidden', showGraph);
+            document.getElementById('page-graph').classList.toggle('hidden', !showGraph);
+            document.getElementById('nav-chat').classList.toggle('is-active', !showGraph);
+            document.getElementById('nav-graph').classList.toggle('is-active', showGraph);
+        }
+
+        /* =========================================================
+           LIVE DATA
+           ========================================================= */
+        const TONE_BY_CLASS = { Cold: 'tone-sky', Comfortable: 'tone-emerald', Warm: 'tone-amber', Hot: 'tone-rose' };
+        const TONES = ['tone-sky', 'tone-emerald', 'tone-amber', 'tone-rose', 'tone-cyan', 'tone-none'];
+
+        function classifyByHeatIndex(hi) {
+            const val = Number(hi);
+            if (Number.isNaN(val)) return 'Offline';
+            if (val < 24.0) return 'Cold';
+            if (val < 28.0) return 'Comfortable';
+            if (val < 34.0) return 'Warm';
+            return 'Hot';
+        }
+
+        function setBadge(id, classKey) {
+            const el = document.getElementById(id);
+            el.textContent = I18N[lang][classKey] ? t(classKey) : t('offline');
+            el.classList.remove(...TONES);
+            el.classList.add(TONE_BY_CLASS[classKey] || 'tone-none');
         }
 
         function applySnapshotToUI(d) {
             if (!d) return;
+            lastSnapshot = d;
+            liveOffline = false;
 
             const indoor = d.indoor || {
                 temperature: d.temperature,
@@ -299,7 +819,6 @@
                 heat_index: d.heat_index,
                 classification: d.classification || classifyByHeatIndex(d.heat_index),
             };
-
             const outdoor = d.outdoor || {
                 temperature: d.temperature,
                 humidity: d.humidity,
@@ -310,76 +829,96 @@
             const indoorClass = indoor.classification || classifyByHeatIndex(indoor.heat_index);
             const outdoorClass = outdoor.classification || classifyByHeatIndex(outdoor.heat_index);
 
-            document.getElementById('indoor-temp').innerText =
-                indoor.temperature !== undefined ? `${indoor.temperature}°C` : '--°C';
-            document.getElementById('indoor-humidity').innerText =
-                indoor.humidity !== undefined ? `${indoor.humidity}%` : '--%';
-            document.getElementById('indoor-hi').innerText =
-                indoor.heat_index !== undefined ? `${indoor.heat_index}°C` : '--°C';
+            const show = (id, value, unit) => {
+                document.getElementById(id).textContent = value !== undefined ? `${value}${unit}` : `--${unit}`;
+            };
+            show('indoor-temp', indoor.temperature, '°C');
+            show('indoor-humidity', indoor.humidity, '%');
+            show('indoor-hi', indoor.heat_index, '°C');
+            show('outdoor-temp', outdoor.temperature, '°C');
+            show('outdoor-humidity', outdoor.humidity, '%');
+            show('outdoor-hi', outdoor.heat_index, '°C');
 
-            document.getElementById('outdoor-temp').innerText =
-                outdoor.temperature !== undefined ? `${outdoor.temperature}°C` : '--°C';
-            document.getElementById('outdoor-humidity').innerText =
-                outdoor.humidity !== undefined ? `${outdoor.humidity}%` : '--%';
-            document.getElementById('outdoor-hi').innerText =
-                outdoor.heat_index !== undefined ? `${outdoor.heat_index}°C` : '--°C';
+            setBadge('indoor-class-badge', indoorClass);
+            setBadge('outdoor-class-badge', outdoorClass);
 
-            const indoorBadge = document.getElementById('indoor-class-badge');
-            const outdoorBadge = document.getElementById('outdoor-class-badge');
-            indoorBadge.innerText = indoorClass;
-            outdoorBadge.innerText = outdoorClass;
-            indoorBadge.className = getBadgeStyle(indoorClass);
-            outdoorBadge.className = getBadgeStyle(outdoorClass);
+            const active = new Set([indoorClass, outdoorClass]);
+            ['Cold', 'Comfortable', 'Warm', 'Hot'].forEach(key => {
+                document.getElementById(`range-${key}`).classList.toggle('is-active', active.has(key));
+            });
+        }
 
-            document.getElementById('range-cold').className = "p-1.5 rounded border border-sky-500/20 bg-sky-500/5 text-sky-300";
-            document.getElementById('range-comfortable').className = "p-1.5 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-300";
-            document.getElementById('range-warm').className = "p-1.5 rounded border border-amber-500/20 bg-amber-500/5 text-amber-300";
-            document.getElementById('range-hot').className = "p-1.5 rounded border border-rose-500/20 bg-rose-500/5 text-rose-300";
-
-            const activeClasses = new Set([indoorClass, outdoorClass]);
-            if (activeClasses.has("Cold")) {
-                document.getElementById('range-cold').className = "p-1.5 rounded border border-sky-400 bg-sky-500/20 text-sky-200 font-semibold";
-            }
-            if (activeClasses.has("Comfortable")) {
-                document.getElementById('range-comfortable').className = "p-1.5 rounded border border-emerald-400 bg-emerald-500/20 text-emerald-200 font-semibold";
-            }
-            if (activeClasses.has("Warm")) {
-                document.getElementById('range-warm').className = "p-1.5 rounded border border-amber-400 bg-amber-500/20 text-amber-200 font-semibold";
-            }
-            if (activeClasses.has("Hot")) {
-                document.getElementById('range-hot').className = "p-1.5 rounded border border-rose-400 bg-rose-500/20 text-rose-200 font-semibold";
-            }
+        function renderOffline() {
+            setBadge('indoor-class-badge', 'Offline');
+            setBadge('outdoor-class-badge', 'Offline');
         }
 
         async function loadLiveData() {
             try {
                 const res = await fetch(LIVE_API_URL);
                 const result = await res.json();
-                if (res.ok && result.data) {
-                    applySnapshotToUI(result.data);
-                }
+                if (res.ok && result.data) applySnapshotToUI(result.data);
             } catch (err) {
-                document.getElementById('indoor-class-badge').innerText = "Offline";
-                document.getElementById('outdoor-class-badge').innerText = "Offline";
+                liveOffline = true;
+                lastSnapshot = null;
+                renderOffline();
             }
         }
 
-        function usePrompt(text) {
-            document.getElementById('userInput').value = text;
-            document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+        /* =========================================================
+           CHAT
+           ========================================================= */
+        const feed = () => document.getElementById('chatFeed');
+
+        function addRow(html) {
+            const wrap = document.createElement('div');
+            wrap.innerHTML = html.trim();
+            const row = wrap.firstElementChild;
+            feed().appendChild(row);
+            feed().scrollTop = feed().scrollHeight;
+            return row;
+        }
+
+        function addBot(text, { title = true } = {}) {
+            const row = addRow(`
+                <div class="flex gap-3 max-w-3xl">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white font-bold text-xs" style="background: var(--accent);">AI</div>
+                    <div class="bubble-bot rounded-2xl p-4 text-xs leading-relaxed shadow-lg">
+                        <p class="advisor-title font-semibold accent-txt mb-1"></p>
+                        <div class="msg-text"></div>
+                    </div>
+                </div>`);
+            const titleEl = row.querySelector('.advisor-title');
+            if (title) titleEl.textContent = t('advisorName'); else titleEl.remove();
+            row.querySelector('.msg-text').textContent = text;
+            return row;
+        }
+
+        function addUser(text) {
+            const row = addRow(`
+                <div class="flex gap-3 max-w-3xl ml-auto justify-end">
+                    <div class="bubble-user rounded-2xl p-4 text-xs leading-relaxed shadow-lg msg-text"></div>
+                    <div class="w-8 h-8 rounded-lg bg-card border bd flex items-center justify-center shrink-0 txt font-bold text-[10px] you-label"></div>
+                </div>`);
+            row.querySelector('.msg-text').textContent = text;
+            row.querySelector('.you-label').textContent = t('you');
+        }
+
+        function renderIntro() {
+            feed().innerHTML = '';
+            const row = addBot(feedState === 'new' ? t('welcomeNew') : t('welcome'));
+            row.dataset.intro = '1';
         }
 
         function clearChat() {
-            document.getElementById('chatFeed').innerHTML = `
-                <div class="flex gap-3 max-w-3xl">
-                    <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
-                    <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-200 leading-relaxed shadow-lg">
-                        <p class="font-semibold text-indigo-300 mb-1">Smart Thermal Advisor</p>
-                        New conversation started! Indoor Room and Outdoor heat index metrics remain synced on the left.
-                    </div>
-                </div>
-            `;
+            feedState = 'new';
+            renderIntro();
             loadLiveData();
+        }
+
+        function usePrompt(key) {
+            document.getElementById('userInput').value = t(key);
+            document.getElementById('chatForm').requestSubmit();
         }
 
         async function sendMessage(e) {
@@ -388,82 +927,72 @@
             const message = inputEl.value.trim();
             if (!message) return;
 
-            const feed = document.getElementById('chatFeed');
+            if (feedState !== 'active') {
+                feedState = 'active';
+            }
 
-            feed.innerHTML += `
-                <div class="flex gap-3 max-w-3xl ml-auto justify-end">
-                    <div class="bg-indigo-600/90 border border-indigo-500/40 rounded-2xl p-4 text-xs text-white leading-relaxed shadow-lg">
-                        ${escapeHtml(message)}
-                    </div>
-                    <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center shrink-0 text-white font-bold text-xs">You</div>
-                </div>
-            `;
+            addUser(message);
             inputEl.value = '';
-            feed.scrollTop = feed.scrollHeight;
 
-            const loadingId = 'loading-' + Date.now();
-            feed.innerHTML += `
-                <div id="${loadingId}" class="flex gap-3 max-w-3xl">
-                    <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
-                    <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-400 flex items-center gap-2">
-                        <span class="w-2 h-2 bg-indigo-400 rounded-full animate-ping"></span>
-                        Fetching live Firebase data &amp; analyzing...
+            const loadingRow = addRow(`
+                <div class="flex gap-3 max-w-3xl">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white font-bold text-xs" style="background: var(--accent);">AI</div>
+                    <div class="bubble-bot faint rounded-2xl p-4 text-xs flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--accent);"></span>
+                        <span class="loading-text"></span>
                     </div>
-                </div>
-            `;
-            feed.scrollTop = feed.scrollHeight;
+                </div>`);
+            loadingRow.querySelector('.loading-text').textContent = t('thinking');
+            feed().scrollTop = feed().scrollHeight;
 
             try {
                 const response = await fetch(CHAT_API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ user_message: message })
+                    body: JSON.stringify({ user_message: message, language: lang })
                 });
 
                 const data = await response.json();
-                document.getElementById(loadingId).remove();
+                loadingRow.remove();
 
-                let botReply = "";
+                let botReply;
                 if (response.ok && data.advice) {
                     botReply = data.advice;
-                    if (data.simulated_room_conditions) {
-                        applySnapshotToUI(data.simulated_room_conditions);
-                    }
+                    if (data.simulated_room_conditions) applySnapshotToUI(data.simulated_room_conditions);
                 } else if (data.detail) {
-                    botReply = `API Error: ${typeof data.detail === 'object' ? JSON.stringify(data.detail) : data.detail}`;
+                    botReply = `${t('apiError')}: ${typeof data.detail === 'object' ? JSON.stringify(data.detail) : data.detail}`;
                 } else {
-                    botReply = "Received unexpected response from server.";
+                    botReply = t('unexpected');
                 }
-
-                feed.innerHTML += `
-                    <div class="flex gap-3 max-w-3xl">
-                        <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">AI</div>
-                        <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-xs text-slate-200 leading-relaxed shadow-lg">
-                            <p class="font-semibold text-indigo-300 mb-1">Smart Thermal Advisor</p>
-                            ${escapeHtml(botReply).replace(/\n/g, '<br>')}
-                        </div>
-                    </div>
-                `;
+                addBot(botReply);
             } catch (err) {
-                document.getElementById(loadingId).remove();
-                feed.innerHTML += `
+                loadingRow.remove();
+                const row = addRow(`
                     <div class="flex gap-3 max-w-3xl">
-                        <div class="w-8 h-8 rounded-lg bg-rose-600 flex items-center justify-center shrink-0 text-white font-bold text-xs">!</div>
-                        <div class="bg-rose-950/40 border border-rose-800/60 rounded-2xl p-4 text-xs text-rose-200 leading-relaxed">
-                            <p class="font-semibold text-rose-400 mb-1">Connection Refused</p>
-                            Could not connect to FastAPI backend at <code>${CHAT_API_URL}</code>. Check your Render deployment status or <code>BASE_URL</code>.
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white font-bold text-xs" style="background: var(--rose); color: #fff;">!</div>
+                        <div class="bubble-err rounded-2xl p-4 text-xs leading-relaxed">
+                            <p class="err-title font-semibold mb-1" style="color: var(--rose);"></p>
+                            <span class="err-body"></span> <code class="err-url"></code>. <span class="err-hint"></span>
                         </div>
-                    </div>
-                `;
+                    </div>`);
+                row.querySelector('.err-title').textContent = t('connTitle');
+                row.querySelector('.err-body').textContent = t('connBody');
+                row.querySelector('.err-url').textContent = CHAT_API_URL;
+                row.querySelector('.err-hint').textContent = t('connHint');
             }
-            feed.scrollTop = feed.scrollHeight;
+            feed().scrollTop = feed().scrollHeight;
         }
 
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.innerText = text;
-            return div.innerHTML;
-        }
+        /* =========================================================
+           INIT
+           ========================================================= */
+        document.addEventListener('DOMContentLoaded', () => {
+            const label = document.getElementById('backendLabel');
+            if (label) label.textContent = BASE_URL;
+            applyI18n();
+            loadLiveData();
+            setInterval(loadLiveData, 30000);
+        });
     </script>
 </body>
 </html>
