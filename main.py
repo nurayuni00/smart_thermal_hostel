@@ -26,8 +26,14 @@ LANGUAGE_NAMES = {
     "en": "English",
     "ms": "Bahasa Melayu (Malay)",
     "zh": "Simplified Chinese (简体中文)",
+    "ta": "Tamil (தமிழ்)",
 }
 DEFAULT_LANGUAGE = "en"
+
+# Conversation memory sent with each chat request (keeps follow-up questions working).
+MAX_HISTORY_MESSAGES = 6
+MAX_HISTORY_CHARS = 800
+MAX_USER_CHARS = 1000
 
 
 def resolve_language(code: str | None) -> str:
@@ -101,8 +107,10 @@ def pick_float(data: dict, keys: list[str], default: float | None = None) -> flo
 def fetch_environment_snapshot():
     response_fb = requests.get(FIREBASE_LIVE_URL, timeout=5)
     sensor_data = response_fb.json() if response_fb.status_code == 200 else None
+    data_source = "live"
 
     if not sensor_data or not isinstance(sensor_data, dict):
+        data_source = "fallback"
         indoor_temp = 28.77
         indoor_humidity = 75.3
         indoor_hi = 36.22
@@ -180,10 +188,12 @@ def fetch_environment_snapshot():
         "masa": masa,
         "smartplug_alert": smartplug_alert,
         "telegram_bot_url": TELEGRAM_BOT_URL,
+        # "fallback" means Firebase returned nothing and default values were used.
+        "data_source": data_source,
     }
 
 
-def call_deepseek_chat(system_instruction: str, user_message: str) -> str:
+def call_deepseek_chat(system_instruction: str, user_message: str, history: list[dict] | None = None) -> str:
     if not DEEPSEEK_API_KEY:
         raise RuntimeError(
             "DEEPSEEK_API_KEY environment variable is not set. Add it in Render Environment Variables or your local environment."
@@ -197,9 +207,12 @@ def call_deepseek_chat(system_instruction: str, user_message: str) -> str:
         "model": "deepseek-chat",
         "messages": [
             {"role": "system", "content": system_instruction},
+            *(history or []),
             {"role": "user", "content": user_message},
         ],
-        "temperature": 0.7,
+        # Lower temperature keeps answers factual; max_tokens is generous because Tamil/Chinese use more tokens.
+        "temperature": 0.4,
+        "max_tokens": 600,
     }
     resp = requests.post(DEEPSEEK_API_URL, headers=headers, json=payload, timeout=30)
     resp.raise_for_status()
@@ -207,9 +220,26 @@ def call_deepseek_chat(system_instruction: str, user_message: str) -> str:
     return result["choices"][0]["message"]["content"]
 
 
+class HistoryMessage(BaseModel):
+    role: str
+    content: str
+
+
 class ChatRequest(BaseModel):
     user_message: str
     language: str = DEFAULT_LANGUAGE
+    history: list[HistoryMessage] = []
+
+
+def clean_history(history: list[HistoryMessage]) -> list[dict]:
+    """Keep only the last few turns, with safe roles and bounded length."""
+    cleaned = []
+    for m in history[-MAX_HISTORY_MESSAGES:]:
+        content = m.content.strip()[:MAX_HISTORY_CHARS]
+        if content:
+            role = "assistant" if m.role in ("assistant", "bot") else "user"
+            cleaned.append({"role": role, "content": content})
+    return cleaned
 
 
 @app.get("/live-data")
@@ -230,30 +260,44 @@ async def chat_with_advisor(data: ChatRequest):
         lang_code = resolve_language(data.language)
         lang_name = LANGUAGE_NAMES[lang_code]
 
-        system_instruction = (
-            "You are the AI Study Environment Chatbot for the Smart Thermal Hostel project. "
-            "Analyze the live Firebase environment data below:\n"
-            f"- Indoor Room: Temperature = {indoor['temperature']}°C, Humidity = {indoor['humidity']}%, "
-            f"Heat Index = {indoor['heat_index']}°C, Classification (based on Heat Index) = {indoor['classification']}.\n"
-            f"- Outdoor Environment: Temperature = {outdoor['temperature']}°C, Humidity = {outdoor['humidity']}%, "
-            f"Heat Index = {outdoor['heat_index']}°C, Classification (based on Heat Index) = {outdoor['classification']}.\n"
-            f"- Relay State = {env['relay_state']} (Recorded: {env['tarikh']} {env['masa']} MYT).\n"
-            "- Heat Index (°C) Classification Scale: Cold (< 24.0°C), Comfortable (24.0°C to < 28.0°C), "
-            "Warm (28.0°C to < 34.0°C), Hot (>= 34.0°C).\n"
-            f"- Smartplug Telegram Alert Status: {'TRIGGERED' if env['smartplug_alert'] else 'NORMAL'} "
-            f"(Telegram Bot: {env['telegram_bot_url']}).\n\n"
-            "Instructions:\n"
-            "1. Classify both Indoor Room and Outdoor Environment strictly using their Heat Index (°C) and the scale above.\n"
-            "2. Compare Indoor vs. Outdoor conditions and validate whether any high-heat Telegram alert is accurate or a false positive.\n"
-            "3. Give clear, practical study and ventilation advice tailored to the user's question.\n"
-            "4. Write in clean plain text only. NEVER use markdown asterisks (**).\n"
-            f"5. Write your entire reply in {lang_name}, even if the user's message is in another language. "
-            "Keep the numeric values and units (°C, %) exactly as given. The classification names "
-            "(Cold, Comfortable, Warm, Hot) may be translated naturally into the reply language."
+        source_note = (
+            "LIVE sensor readings from Firebase."
+            if env["data_source"] == "live"
+            else "FALLBACK ESTIMATES (live sensor data is unavailable right now)."
         )
 
-        bot_reply = call_deepseek_chat(system_instruction, data.user_message)
-        clean_reply = bot_reply.replace("**", "")
+        system_instruction = (
+            "You are the AI Study Environment Chatbot for the Smart Thermal Hostel project.\n\n"
+            f"CURRENT DATA ({source_note}):\n"
+            f"- Indoor Room: Temperature = {indoor['temperature']}°C, Humidity = {indoor['humidity']}%, "
+            f"Heat Index = {indoor['heat_index']}°C, Classification = {indoor['classification']}.\n"
+            f"- Outdoor: Temperature = {outdoor['temperature']}°C, Humidity = {outdoor['humidity']}%, "
+            f"Heat Index = {outdoor['heat_index']}°C, Classification = {outdoor['classification']}.\n"
+            f"- Relay State = {env['relay_state']} (Recorded: {env['tarikh']} {env['masa']} MYT).\n"
+            f"- Smartplug Telegram Alert: {'TRIGGERED' if env['smartplug_alert'] else 'NORMAL'} "
+            f"(Telegram Bot: {env['telegram_bot_url']}).\n"
+            "- Classification scale (Heat Index °C): Cold (< 24.0), Comfortable (24.0 to < 28.0), "
+            "Warm (28.0 to < 34.0), Hot (>= 34.0). Always classify by Heat Index, not by temperature.\n"
+            "- An alert is accurate when the Indoor classification is Warm or Hot; otherwise it is a false positive.\n\n"
+            "RESPONSE RULES (follow strictly):\n"
+            "1. Answer ONLY what the user asked. Put the direct answer in the first sentence.\n"
+            "2. Use only the facts needed for that answer, usually 1 to 3 numbers with units. Never recite all the data.\n"
+            "3. Keep it short: 2 to 4 sentences, about 70 words at most (about 120 characters for Chinese). "
+            "A simple question gets 1 to 2 sentences.\n"
+            "4. If practical steps help, give at most 3 steps, each on its own line starting with '- ', each under 15 words.\n"
+            "5. No greetings, sign-offs, disclaimers, or repeating the question.\n"
+            "6. If the user asks about something unrelated to room comfort, heat, ventilation, studying conditions, "
+            "alerts or this dashboard, reply in one sentence that you can only help with those topics.\n"
+            "7. Never invent values that are not listed above. If the data is FALLBACK ESTIMATES, say in one short "
+            "sentence that live sensor data is unavailable and the figures are estimates.\n"
+            "8. Plain text only. NEVER use markdown (no asterisks, no # headings).\n"
+            f"9. Write your entire reply in {lang_name}, even if the user writes in another language. "
+            "Keep numbers and units (°C, %) exactly as given. Classification names may be translated naturally."
+        )
+
+        user_message = data.user_message.strip()[:MAX_USER_CHARS]
+        bot_reply = call_deepseek_chat(system_instruction, user_message, clean_history(data.history))
+        clean_reply = bot_reply.replace("**", "").strip()
 
         return {
             "status": "success",
