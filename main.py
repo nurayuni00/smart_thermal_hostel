@@ -22,34 +22,66 @@ FIREBASE_LIVE_URL = (
 TELEGRAM_BOT_URL = "https://t.me/thermalhostel_g13_bot"
 
 
-def classify_temperature(temp_c: float) -> str:
-    if temp_c < 24.0:
+def classify_heat_index(heat_index_c: float) -> str:
+    if heat_index_c < 24.0:
         return "Cold"
-    elif temp_c < 28.0:
+    elif heat_index_c < 28.0:
         return "Comfortable"
-    elif temp_c < 34.0:
+    elif heat_index_c < 34.0:
         return "Warm"
     else:
         return "Hot"
 
 
-def extract_outdoor_temp(sensor_data: dict, fallback_temp: float) -> float:
-    candidate_keys = [
-        "suhu_luar",
-        "outdoor_temp",
-        "outside_temp",
-        "outdoor_temperature",
-        "external_temp",
-        "weather_temp",
-    ]
-    for key in candidate_keys:
-        val = sensor_data.get(key)
-        if val is not None and val != "":
+def calculate_heat_index_c(temp_c: float, humidity_pct: float) -> float:
+    # Standard Rothfusz / NOAA heat index formula converted to Celsius
+    t_f = (temp_c * 9.0 / 5.0) + 32.0
+    rh = max(0.0, min(100.0, humidity_pct))
+
+    if t_f < 80.0:
+        hi_f = 0.5 * (t_f + 61.0 + ((t_f - 68.0) * 1.2) + (rh * 0.094))
+        if hi_f >= 80.0:
+            hi_f = (
+                -42.379
+                + 2.04901523 * t_f
+                + 10.14333127 * rh
+                - 0.22475541 * t_f * rh
+                - 0.00683783 * t_f * t_f
+                - 0.05481717 * rh * rh
+                + 0.00122874 * t_f * t_f * rh
+                + 0.00085282 * t_f * rh * rh
+                - 0.00000199 * t_f * t_f * rh * rh
+            )
+    else:
+        hi_f = (
+            -42.379
+            + 2.04901523 * t_f
+            + 10.14333127 * rh
+            - 0.22475541 * t_f * rh
+            - 0.00683783 * t_f * t_f
+            - 0.05481717 * rh * rh
+            + 0.00122874 * t_f * t_f * rh
+            + 0.00085282 * t_f * rh * rh
+            - 0.00000199 * t_f * t_f * rh * rh
+        )
+        if rh < 13.0 and 80.0 <= t_f <= 112.0:
+            adjustment = ((13.0 - rh) / 4.0) * (((17.0 - abs(t_f - 95.0)) / 17.0) ** 0.5)
+            hi_f -= adjustment
+        elif rh > 85.0 and 80.0 <= t_f <= 87.0:
+            adjustment = ((rh - 85.0) / 10.0) * ((87.0 - t_f) / 5.0)
+            hi_f += adjustment
+
+    return round((hi_f - 32.0) * 5.0 / 9.0, 2)
+
+
+def pick_float(data: dict, keys: list[str], default: float | None = None) -> float | None:
+    for key in keys:
+        if key in data and data[key] is not None and data[key] != "":
             try:
-                return float(val)
+                return float(data[key])
             except (TypeError, ValueError):
                 continue
-    return fallback_temp
+    return default
 
 
 def fetch_environment_snapshot():
@@ -57,34 +89,77 @@ def fetch_environment_snapshot():
     sensor_data = response_fb.json() if response_fb.status_code == 200 else None
 
     if not sensor_data or not isinstance(sensor_data, dict):
-        iot_temp = 28.77
-        outdoor_temp = 31.5
-        iot_humidity = 75.3
-        iot_heat_index = 36.22
+        indoor_temp = 28.77
+        indoor_humidity = 75.3
+        indoor_hi = 36.22
+
+        outdoor_temp = 31.0
+        outdoor_humidity = 70.0
+        outdoor_hi = calculate_heat_index_c(outdoor_temp, outdoor_humidity)
+
         relay = 0
         tarikh = "2026-12-04"
         masa = "12:37:00"
     else:
-        iot_temp = float(sensor_data.get("suhu", 28.77))
-        outdoor_temp = extract_outdoor_temp(sensor_data, iot_temp)
-        iot_humidity = float(sensor_data.get("kelembapan", 75.3))
-        iot_heat_index = float(sensor_data.get("heat_index", iot_temp))
+        indoor_temp = pick_float(sensor_data, ["suhu", "indoor_temp", "indoor_temperature", "room_temp"], 28.77)
+        indoor_humidity = pick_float(
+            sensor_data, ["kelembapan", "indoor_humidity", "humidity", "room_humidity"], 75.3
+        )
+        raw_indoor_hi = pick_float(
+            sensor_data, ["heat_index", "indoor_heat_index", "hi_indoor"], None
+        )
+        indoor_hi = (
+            round(raw_indoor_hi, 2)
+            if raw_indoor_hi is not None
+            else calculate_heat_index_c(indoor_temp, indoor_humidity)
+        )
+
+        outdoor_temp = pick_float(
+            sensor_data,
+            ["suhu_luar", "outdoor_temp", "outdoor_temperature", "outside_temp", "weather_temp"],
+            indoor_temp,
+        )
+        outdoor_humidity = pick_float(
+            sensor_data,
+            ["kelembapan_luar", "outdoor_humidity", "outside_humidity", "weather_humidity"],
+            indoor_humidity,
+        )
+        raw_outdoor_hi = pick_float(
+            sensor_data,
+            ["heat_index_luar", "outdoor_heat_index", "hi_outdoor", "weather_heat_index"],
+            None,
+        )
+        outdoor_hi = (
+            round(raw_outdoor_hi, 2)
+            if raw_outdoor_hi is not None
+            else calculate_heat_index_c(outdoor_temp, outdoor_humidity)
+        )
+
         relay = sensor_data.get("relay_state", 0)
         tarikh = sensor_data.get("tarikh", "-")
         masa = sensor_data.get("masa_MYT", "-")
 
-    indoor_class = classify_temperature(iot_temp)
-    outdoor_class = classify_temperature(outdoor_temp)
+    indoor_class = classify_heat_index(indoor_hi)
+    outdoor_class = classify_heat_index(outdoor_hi)
     smartplug_alert = indoor_class in ["Warm", "Hot"]
 
     return {
-        "temperature": round(iot_temp, 2),
-        "indoor_temperature": round(iot_temp, 2),
-        "indoor_classification": indoor_class,
-        "outdoor_temperature": round(outdoor_temp, 2),
-        "outdoor_classification": outdoor_class,
-        "humidity": round(iot_humidity, 2),
-        "heat_index": round(iot_heat_index, 2),
+        "indoor": {
+            "temperature": round(indoor_temp, 2),
+            "humidity": round(indoor_humidity, 2),
+            "heat_index": round(indoor_hi, 2),
+            "classification": indoor_class,
+        },
+        "outdoor": {
+            "temperature": round(outdoor_temp, 2),
+            "humidity": round(outdoor_humidity, 2),
+            "heat_index": round(outdoor_hi, 2),
+            "classification": outdoor_class,
+        },
+        # Backward-compatible top-level keys
+        "temperature": round(indoor_temp, 2),
+        "humidity": round(indoor_humidity, 2),
+        "heat_index": round(indoor_hi, 2),
         "classification": indoor_class,
         "relay_state": relay,
         "tarikh": tarikh,
@@ -135,22 +210,25 @@ async def get_live_data():
 async def chat_with_advisor(data: ChatRequest):
     try:
         env = fetch_environment_snapshot()
+        indoor = env["indoor"]
+        outdoor = env["outdoor"]
 
         system_instruction = (
             "You are the AI Study Environment Chatbot for the Smart Thermal Hostel project. "
-            "Analyze the live Firebase IoT data below:\n"
-            f"- Indoor Temperature = {env['indoor_temperature']}°C (Classification: {env['indoor_classification']})\n"
-            f"- Outdoor Temperature = {env['outdoor_temperature']}°C (Classification: {env['outdoor_classification']})\n"
-            f"- Humidity = {env['humidity']}%, Heat Index = {env['heat_index']}°C, "
-            f"Relay State = {env['relay_state']} (Recorded: {env['tarikh']} {env['masa']} MYT).\n"
-            "- Temperature (°C) Classification Scale: Cold (< 24.0°C), Comfortable (24.0°C to < 28.0°C), "
+            "Analyze the live Firebase environment data below:\n"
+            f"- Indoor Room: Temperature = {indoor['temperature']}°C, Humidity = {indoor['humidity']}%, "
+            f"Heat Index = {indoor['heat_index']}°C, Classification (based on Heat Index) = {indoor['classification']}.\n"
+            f"- Outdoor Environment: Temperature = {outdoor['temperature']}°C, Humidity = {outdoor['humidity']}%, "
+            f"Heat Index = {outdoor['heat_index']}°C, Classification (based on Heat Index) = {outdoor['classification']}.\n"
+            f"- Relay State = {env['relay_state']} (Recorded: {env['tarikh']} {env['masa']} MYT).\n"
+            "- Heat Index (°C) Classification Scale: Cold (< 24.0°C), Comfortable (24.0°C to < 28.0°C), "
             "Warm (28.0°C to < 34.0°C), Hot (>= 34.0°C).\n"
             f"- Smartplug Telegram Alert Status: {'TRIGGERED' if env['smartplug_alert'] else 'NORMAL'} "
             f"(Telegram Bot: {env['telegram_bot_url']}).\n\n"
             "Instructions:\n"
-            "1. Compare indoor and outdoor temperatures and their classifications using the scale above.\n"
-            "2. Validate whether any high-heat Telegram alert is accurate or a false positive based on current indoor temperature and classification.\n"
-            "3. Give clear, practical advice tailored to the user's question (such as opening windows if outdoor is cooler).\n"
+            "1. Classify both Indoor Room and Outdoor Environment strictly using their Heat Index (°C) and the scale above.\n"
+            "2. Compare Indoor vs. Outdoor conditions and validate whether any high-heat Telegram alert is accurate or a false positive.\n"
+            "3. Give clear, practical study and ventilation advice tailored to the user's question.\n"
             "4. Write in clean plain text only. NEVER use markdown asterisks (**)."
         )
 
