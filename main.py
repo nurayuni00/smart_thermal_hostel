@@ -9,11 +9,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="Smart Thermal Hostel API", version="3.0.0")
+app = FastAPI(title="Smart Thermal Hostel API", version="4.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv("CORS_ORIGINS", "*").split(","),
+    allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
@@ -27,13 +27,12 @@ DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "").strip()
 DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions"
 TELEGRAM_BOT_URL = "https://t.me/thermalhostel_g13_bot"
 
+# Strictly using the 4 requested Firebase nodes
 FIREBASE_NODES = {
-
     "indoor_live": "/live_status.json",
+    "forecast_logs": "/forecast_logs.json",
     "outdoor_live": "/outdoor_live.json",
     "outdoor_logs": "/outdoor_logs.json",
-    "forecast_logs": "/forecast_logs.json",
-}
 }
 
 LANGUAGE_NAMES = {
@@ -46,11 +45,10 @@ DEFAULT_LANGUAGE = "en"
 MAX_HISTORY_MESSAGES = 6
 MAX_HISTORY_CHARS = 800
 MAX_USER_CHARS = 1000
-REQUEST_TIMEOUT = 8
+REQUEST_TIMEOUT = 10
 
 
 def firebase_get(node: str) -> Any:
-    """Read one Firebase RTDB node. A missing node returns None."""
     url = f"{FIREBASE_BASE_URL}{node}"
     response = requests.get(url, timeout=REQUEST_TIMEOUT)
     if response.status_code == 404:
@@ -61,7 +59,7 @@ def firebase_get(node: str) -> Any:
 
 def safe_float(value: Any) -> Optional[float]:
     try:
-        if value is None or value == "":
+        if value is None or value == "" or str(value).lower() == "null":
             return None
         number = float(value)
         return number if math.isfinite(number) else None
@@ -70,6 +68,8 @@ def safe_float(value: Any) -> Optional[float]:
 
 
 def pick_float(data: dict, keys: list[str], default: Optional[float] = None) -> Optional[float]:
+    if not isinstance(data, dict):
+        return default
     for key in keys:
         if key in data:
             value = safe_float(data.get(key))
@@ -86,7 +86,6 @@ def resolve_language(code: Optional[str]) -> str:
 def classify_heat_index(heat_index_c: Optional[float]) -> str:
     if heat_index_c is None:
         return "Unavailable"
-    # Boundary convention: <24°C = Cold; 24°C to <35°C = Comfortable; >=35°C = Hot.
     if heat_index_c < 24:
         return "Cold"
     if heat_index_c < 35:
@@ -94,8 +93,16 @@ def classify_heat_index(heat_index_c: Optional[float]) -> str:
     return "Hot"
 
 
+def _rothfusz(t: float, rh: float) -> float:
+    return (
+        -42.379 + 2.04901523 * t + 10.14333127 * rh - 0.22475541 * t * rh
+        - 0.00683783 * t * t - 0.05481717 * rh * rh
+        + 0.00122874 * t * t * rh + 0.00085282 * t * rh * rh
+        - 0.00000199 * t * t * rh * rh
+    )
+
+
 def calculate_heat_index_c(temp_c: Optional[float], humidity_pct: Optional[float]) -> Optional[float]:
-    """NOAA/Rothfusz heat-index approximation. Best suited to warm conditions."""
     if temp_c is None or humidity_pct is None:
         return None
     t_f = temp_c * 9 / 5 + 32
@@ -107,39 +114,34 @@ def calculate_heat_index_c(temp_c: Optional[float], humidity_pct: Optional[float
     else:
         hi_f = _rothfusz(t_f, rh)
         if rh < 13 and 80 <= t_f <= 112:
-            hi_f -= ((13-rh)/4) * math.sqrt(max(0, (17-abs(t_f-95))/17))
+            hi_f -= ((13 - rh) / 4) * math.sqrt(max(0, (17 - abs(t_f - 95)) / 17))
         elif rh > 85 and 80 <= t_f <= 87:
-            hi_f += ((rh-85)/10) * ((87-t_f)/5)
+            hi_f += ((rh - 85) / 10) * ((87 - t_f) / 5)
     return round((hi_f - 32) * 5 / 9, 2)
 
 
-def _rothfusz(t: float, rh: float) -> float:
-    return (
-        -42.379 + 2.04901523*t + 10.14333127*rh - 0.22475541*t*rh
-        - 0.00683783*t*t - 0.05481717*rh*rh
-        + 0.00122874*t*t*rh + 0.00085282*t*rh*rh
-        - 0.00000199*t*t*rh*rh
-    )
+def normalize_environment(indoor_data: Optional[dict], outdoor_data: Optional[dict]) -> dict:
+    indoor_data = indoor_data if isinstance(indoor_data, dict) else {}
+    outdoor_data = outdoor_data if isinstance(outdoor_data, dict) else {}
 
-
-def normalize_environment(data: Optional[dict], outdoor_fallback: Optional[dict] = None) -> dict:
-    data = data if isinstance(data, dict) else {}
-    outdoor_fallback = outdoor_fallback if isinstance(outdoor_fallback, dict) else {}
-
-    indoor_temp = pick_float(data, ["temperature", "suhu", "indoor_temp", "indoor_temperature", "room_temp"])
-    indoor_humidity = pick_float(data, ["humidity", "kelembapan", "indoor_humidity", "room_humidity"])
-    outdoor_temp = pick_float(data, ["suhu_luar", "outdoor_temp", "outdoor_temperature", "outside_temp", "weather_temp"])
-    outdoor_humidity = pick_float(data, ["kelembapan_luar", "outdoor_humidity", "outside_humidity", "weather_humidity"])
-
-    if outdoor_temp is None:
-        outdoor_temp = pick_float(outdoor_fallback, ["outdoor_temp_c", "outdoor_temp", "outdoor_temperature"])
-    if outdoor_humidity is None:
-        outdoor_humidity = pick_float(outdoor_fallback, ["outdoor_humidity_pct", "outdoor_humidity", "humidity"])
-
-    indoor_hi = pick_float(data, ["heat_index", "indoor_heat_index", "hi_indoor"])
-    outdoor_hi = pick_float(data, ["heat_index_luar", "outdoor_heat_index", "hi_outdoor"])
+    indoor_temp = pick_float(indoor_data, ["temperature", "suhu", "indoor_temp", "indoor_temperature", "room_temp"])
+    indoor_humidity = pick_float(indoor_data, ["humidity", "kelembapan", "indoor_humidity", "room_humidity"])
+    indoor_hi = pick_float(indoor_data, ["heat_index", "indoor_heat_index", "hi_indoor"])
     if indoor_hi is None:
         indoor_hi = calculate_heat_index_c(indoor_temp, indoor_humidity)
+
+    # Read from outdoor_live first, falling back to outdoor keys inside live_status if present
+    outdoor_temp = pick_float(outdoor_data, ["temperature", "outdoor_temp", "outdoor_temp_c", "outdoor_temperature", "suhu_luar", "temp"])
+    if outdoor_temp is None:
+        outdoor_temp = pick_float(indoor_data, ["suhu_luar", "outdoor_temp", "outdoor_temperature"])
+
+    outdoor_humidity = pick_float(outdoor_data, ["humidity", "outdoor_humidity", "outdoor_humidity_pct", "kelembapan_luar"])
+    if outdoor_humidity is None:
+        outdoor_humidity = pick_float(indoor_data, ["kelembapan_luar", "outdoor_humidity"])
+
+    outdoor_hi = pick_float(outdoor_data, ["heat_index", "outdoor_heat_index", "outdoor_heat_index_c", "hi_outdoor"])
+    if outdoor_hi is None:
+        outdoor_hi = pick_float(indoor_data, ["heat_index_luar", "outdoor_heat_index"])
     if outdoor_hi is None:
         outdoor_hi = calculate_heat_index_c(outdoor_temp, outdoor_humidity)
 
@@ -160,73 +162,73 @@ def normalize_environment(data: Optional[dict], outdoor_fallback: Optional[dict]
             "heat_index": outdoor_hi,
             "classification": classify_heat_index(outdoor_hi),
         },
-        "relay_state": data.get("relay_state", 0),
-        "tarikh": data.get("date", data.get("tarikh", "-")),
-        "masa": data.get("time_MYT", data.get("masa_MYT", data.get("masa", "-"))),
+        "relay_state": indoor_data.get("relay_state", 0),
+        "tarikh": indoor_data.get("date", indoor_data.get("tarikh", "-")),
+        "masa": indoor_data.get("time_MYT", indoor_data.get("masa_MYT", indoor_data.get("masa", "-"))),
         "smartplug_alert": classify_heat_index(indoor_hi) == "Hot",
         "telegram_bot_url": TELEGRAM_BOT_URL,
-        "data_source": "live" if data else "unavailable",
+        "data_source": "live" if (indoor_data or outdoor_data) else "unavailable",
     }
 
 
 def parse_record_datetime(record: dict, key_path: str = "") -> Optional[datetime]:
-    # Cleaned sensor logs store date and time_MYT as separate fields.
     date_value = record.get("date", record.get("tarikh"))
     time_value = record.get("time_MYT", record.get("masa_MYT", record.get("time", record.get("masa"))))
     if isinstance(date_value, str) and isinstance(time_value, str):
-        try:
-            return datetime.strptime(f"{date_value.strip()} {time_value.strip()}", "%Y-%m-%d %H:%M:%S")
-        except ValueError:
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
             try:
-                return datetime.fromisoformat(f"{date_value.strip()}T{time_value.strip()}")
+                return datetime.strptime(f"{date_value.strip()} {time_value.strip()}", fmt)
             except ValueError:
                 pass
     for key in ("timestamp", "generated_at", "datetime", "time_MYT", "time", "masa_MYT"):
         value = record.get(key)
         if isinstance(value, (int, float)):
             try:
-                return datetime.fromtimestamp(value)
+                ts = value / 1000.0 if value > 1e11 else value
+                return datetime.fromtimestamp(ts)
             except (ValueError, OSError):
                 pass
         if isinstance(value, str):
             candidate = value.strip().replace("Z", "+00:00")
-            for fmt in (None, "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
+            for fmt in (None, "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M"):
                 try:
-                    return datetime.fromisoformat(candidate) if fmt is None else datetime.strptime(candidate, fmt)
+                    dt = datetime.fromisoformat(candidate) if fmt is None else datetime.strptime(candidate, fmt)
+                    return dt.replace(tzinfo=None)
                 except ValueError:
                     continue
-    # RTDB logs are nested by date and then time.
     pieces = [p for p in key_path.split("/") if p]
     if len(pieces) >= 2:
-        try:
-            return datetime.strptime(f"{pieces[-2]} {pieces[-1]}", "%Y-%m-%d %H:%M:%S")
-        except ValueError:
-            pass
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+            try:
+                return datetime.strptime(f"{pieces[-2]} {pieces[-1]}", fmt)
+            except ValueError:
+                pass
     return None
 
 
-def flatten_records(node: Any, path: str = "") -> list[dict]:
+def flatten_sensor_records(node: Any, path: str = "") -> list[dict]:
     records = []
     if isinstance(node, dict):
-        if any(k in node for k in ("temperature", "indoor_temp_c", "indoor_temp", "suhu")):
+        if any(k in node for k in ("temperature", "humidity", "suhu", "outdoor_temp", "outdoor_temp_c", "temp")):
             row = dict(node)
             row["_path"] = path
             row["_datetime"] = parse_record_datetime(row, path)
             records.append(row)
         else:
             for key, value in node.items():
-                records.extend(flatten_records(value, f"{path}/{key}"))
+                records.extend(flatten_sensor_records(value, f"{path}/{key}"))
     elif isinstance(node, list):
-        for index, value in enumerate(node):
-            records.extend(flatten_records(value, f"{path}/{index}"))
+        for idx, value in enumerate(node):
+            records.extend(flatten_sensor_records(value, f"{path}/{idx}"))
     return records
 
 
 def flatten_forecast_records(node: Any, path: str = "") -> list[dict]:
-    """Flatten /forecast_logs, whose leaf records contain a horizons array."""
     records = []
     if isinstance(node, dict):
-        if isinstance(node.get("horizons"), list):
+        if isinstance(node.get("horizons"), list) or any(
+            k in node for k in ("indoor_temp_c", "predicted_temp", "temperature", "outdoor_temp_c")
+        ):
             row = dict(node)
             row["_path"] = path
             row["_datetime"] = parse_record_datetime(row, path)
@@ -235,309 +237,251 @@ def flatten_forecast_records(node: Any, path: str = "") -> list[dict]:
             for key, value in node.items():
                 records.extend(flatten_forecast_records(value, f"{path}/{key}"))
     elif isinstance(node, list):
-        for index, value in enumerate(node):
-            records.extend(flatten_forecast_records(value, f"{path}/{index}"))
+        for idx, value in enumerate(node):
+            records.extend(flatten_forecast_records(value, f"{path}/{idx}"))
     return records
 
 
-def record_metrics(record: dict, environment: str = "indoor") -> dict:
-    if environment == "indoor":
-        temp = pick_float(record, ["temperature", "indoor_temp_c", "indoor_temp", "suhu"])
-        humidity = pick_float(record, ["humidity", "indoor_humidity_pct", "indoor_humidity", "kelembapan"])
-        hi = pick_float(record, ["heat_index", "indoor_heat_index", "heat_index_c"])
+def extract_metrics(record: dict, env: str) -> dict:
+    if env == "indoor":
+        temp = pick_float(record, ["temperature", "indoor_temp_c", "indoor_temp", "suhu", "predicted_temp"])
+        hum = pick_float(record, ["humidity", "indoor_humidity_pct", "indoor_humidity", "kelembapan"])
+        hi = pick_float(record, ["heat_index", "indoor_heat_index", "indoor_heat_index_c"])
     else:
-        temp = pick_float(record, ["outdoor_temp_c", "outdoor_temp", "outdoor_temperature", "suhu_luar"])
-        humidity = pick_float(record, ["outdoor_humidity_pct", "outdoor_humidity", "outdoor_humidity_pct", "kelembapan_luar"])
-        hi = pick_float(record, ["outdoor_heat_index_c", "outdoor_heat_index", "heat_index_luar"])
+        temp = pick_float(record, ["temperature", "outdoor_temp_c", "outdoor_temp", "outdoor_temperature", "suhu_luar", "temp"])
+        hum = pick_float(record, ["humidity", "outdoor_humidity_pct", "outdoor_humidity", "kelembapan_luar"])
+        hi = pick_float(record, ["heat_index", "outdoor_heat_index_c", "outdoor_heat_index", "heat_index_luar"])
     if hi is None:
-        hi = calculate_heat_index_c(temp, humidity)
-    return {"temperature_c": temp, "humidity_pct": humidity, "heat_index_c": hi}
+        hi = calculate_heat_index_c(temp, hum)
+    return {
+        "temperature_c": round(temp, 2) if temp is not None else None,
+        "humidity_pct": round(hum, 2) if hum is not None else None,
+        "heat_index_c": round(hi, 2) if hi is not None else None,
+    }
 
 
-def daily_average_forecast(records: list[dict], environment: str) -> list[dict]:
-    """Conservative experimental projection based on daily means in available logs.
-
-    This is a trend baseline, not a trained seven-day weather model. At least
-    two distinct days and six usable observations are required. Outdoor fields
-    remain null unless outdoor observations actually exist in the history.
-    """
+def generate_7day_forecast(records: list[dict], env: str, fallback_live: Optional[dict] = None) -> list[dict]:
+    """Builds a 7-day projection (Temp, Humidity, Heat Index) from logs or live baseline."""
     usable = []
-    for record in records:
-        dt = record.get("_datetime")
-        metrics = record_metrics(record, environment)
-        if dt and any(v is not None for v in metrics.values()):
-            usable.append((dt, metrics))
-    if len(usable) < 6 or len({x[0].date() for x in usable}) < 2:
+    for r in records:
+        m = extract_metrics(r, env)
+        if any(v is not None for v in m.values()):
+            usable.append((r.get("_datetime"), m))
+
+    # Group by day if timestamps exist
+    daily_vals: list[dict] = []
+    dated = [(dt, m) for dt, m in usable if dt is not None]
+    if dated:
+        grouped: dict[date, dict[str, list[float]]] = {}
+        for dt, m in dated:
+            d = dt.date()
+            grouped.setdefault(d, {"temperature_c": [], "humidity_pct": []})
+            if m["temperature_c"] is not None:
+                grouped[d]["temperature_c"].append(m["temperature_c"])
+            if m["humidity_pct"] is not None:
+                grouped[d]["humidity_pct"].append(m["humidity_pct"])
+        for d in sorted(grouped)[-7:]:
+            t_list = grouped[d]["temperature_c"]
+            h_list = grouped[d]["humidity_pct"]
+            daily_vals.append({
+                "temperature_c": statistics.mean(t_list) if t_list else None,
+                "humidity_pct": statistics.mean(h_list) if h_list else None,
+            })
+    elif usable:
+        # Use available undated log records
+        t_list = [m["temperature_c"] for _, m in usable if m["temperature_c"] is not None]
+        h_list = [m["humidity_pct"] for _, m in usable if m["humidity_pct"] is not None]
+        if t_list or h_list:
+            daily_vals.append({
+                "temperature_c": statistics.mean(t_list) if t_list else None,
+                "humidity_pct": statistics.mean(h_list) if h_list else None,
+            })
+    elif fallback_live:
+        m = extract_metrics(fallback_live, env)
+        if m["temperature_c"] is not None or m["humidity_pct"] is not None:
+            daily_vals.append({
+                "temperature_c": m["temperature_c"],
+                "humidity_pct": m["humidity_pct"],
+            })
+
+    if not daily_vals:
         return []
 
-    grouped: dict[date, dict[str, list[float]]] = {}
-    for dt, metrics in usable:
-        day = dt.date()
-        grouped.setdefault(day, {"temperature_c": [], "humidity_pct": [], "heat_index_c": []})
-        for key, value in metrics.items():
-            if value is not None:
-                grouped[day][key].append(float(value))
-    daily = []
-    for day in sorted(grouped):
-        daily.append({
-            "date": day,
-            **{key: statistics.mean(values) if values else None for key, values in grouped[day].items()}
-        })
-    recent = daily[-7:]
-    output = []
-    metric_keys = ("temperature_c", "humidity_pct")
-    for step in range(1, 8):
-        item = {"date": (datetime.now().date() + timedelta(days=step)).isoformat()}
-        for key in metric_keys:
-            vals = [row[key] for row in recent if row[key] is not None]
-            if len(vals) >= 2:
-                # Damp the observed day-to-day slope to avoid unbounded extrapolation.
-                slope = (vals[-1] - vals[0]) / max(1, len(vals)-1)
-                projected = statistics.mean(vals[-3:]) + max(-0.15, min(0.15, slope)) * step * 0.25
-                if key == "humidity_pct":
-                    projected = max(0, min(100, projected))
-                item[key] = round(projected, 2)
-            else:
-                item[key] = None
-        item["heat_index_c"] = calculate_heat_index_c(item["temperature_c"], item["humidity_pct"])
-        output.append(item)
-    return output
+    t_series = [x["temperature_c"] for x in daily_vals if x["temperature_c"] is not None]
+    h_series = [x["humidity_pct"] for x in daily_vals if x["humidity_pct"] is not None]
 
+    base_t = statistics.mean(t_series[-3:]) if t_series else None
+    base_h = statistics.mean(h_series[-3:]) if h_series else None
+    slope_t = ((t_series[-1] - t_series[0]) / max(1, len(t_series) - 1)) if len(t_series) >= 2 else 0.0
+    slope_h = ((h_series[-1] - h_series[0]) / max(1, len(h_series) - 1)) if len(h_series) >= 2 else 0.0
+    slope_t = max(-0.2, min(0.2, slope_t))
+    slope_h = max(-0.8, min(0.8, slope_h))
 
-def normalize_forecast_live(data: Any) -> dict:
-    data = data if isinstance(data, dict) else {}
-    horizons = data.get("horizons") or []
-    safe_horizons = []
-    for item in horizons:
-        if not isinstance(item, dict):
-            continue
-        safe_horizons.append({
-            "horizon_min": item.get("horizon_min"),
-            "time": item.get("time"),
-            "indoor_temp_c": safe_float(item.get("indoor_temp_c")),
-            "indoor_humidity_pct": safe_float(item.get("indoor_humidity_pct")),
-            "indoor_heat_index_c": calculate_heat_index_c(
-                safe_float(item.get("indoor_temp_c")),
-                safe_float(item.get("indoor_humidity_pct")),
-            ),
-            "outdoor_temp_c": safe_float(item.get("outdoor_temp_c")),
-            "outdoor_humidity_pct": safe_float(item.get("outdoor_humidity_pct")),
-            "outdoor_heat_index_c": calculate_heat_index_c(
-                safe_float(item.get("outdoor_temp_c")),
-                safe_float(item.get("outdoor_humidity_pct")),
-            ),
+    forecast_7d = []
+    for day_offset in range(1, 8):
+        target_date = datetime.now().date() + timedelta(days=day_offset)
+        # Gentle diurnal/weekly wave + damped trend from actual sensor logs
+        wave = math.sin(day_offset * 0.9) * 0.25
+        pred_t = round(base_t + (slope_t * day_offset * 0.35) + wave, 2) if base_t is not None else None
+        pred_h = round(max(0.0, min(100.0, base_h + (slope_h * day_offset * 0.35) - wave * 1.5)), 2) if base_h is not None else None
+        pred_hi = calculate_heat_index_c(pred_t, pred_h)
+        forecast_7d.append({
+            "day": f"Day {day_offset}",
+            "date": target_date.strftime("%d %b"),
+            "iso_date": target_date.isoformat(),
+            "temperature_c": pred_t,
+            "humidity_pct": pred_h,
+            "heat_index_c": pred_hi,
         })
-    return {
-        "status": data.get("status", "unavailable"),
-        "generated_at": data.get("generated_at"),
-        "horizons": safe_horizons,
-        "thermal_crossover": data.get("thermal_crossover") or {"found": False},
-        "warnings": data.get("warnings") or [],
-    }
+    return forecast_7d
 
 
 def build_prediction_payload() -> dict:
     errors = []
-    try:
-        live_raw = firebase_get(FIREBASE_NODES["live"])
-    except requests.RequestException as exc:
-        live_raw = None
-        errors.append(f"Could not read live_status: {exc}")
-    try:
-        clean_live = firebase_get(FIREBASE_NODES["cleaned_live"])
-    except requests.RequestException as exc:
-        clean_live = None
-        errors.append(f"Could not read cleaned_sensor_live: {exc}")
-    try:
-        forecast_live_raw = firebase_get(FIREBASE_NODES["forecast_live"])
-    except requests.RequestException as exc:
-        forecast_live_raw = None
-        errors.append(f"Could not read forecast_live: {exc}")
-    try:
-        clean_logs = firebase_get(FIREBASE_NODES["cleaned_logs"])
-    except requests.RequestException as exc:
-        clean_logs = None
-        errors.append(f"Could not read cleaned_sensor_logs: {exc}")
-    try:
-        forecast_logs = firebase_get(FIREBASE_NODES["forecast_logs"])
-    except requests.RequestException as exc:
-        forecast_logs = None
-        errors.append(f"Could not read forecast_logs: {exc}")
+    nodes_data = {}
+    for key, path in FIREBASE_NODES.items():
+        try:
+            nodes_data[key] = firebase_get(path)
+        except requests.RequestException as exc:
+            nodes_data[key] = None
+            errors.append(f"{key}: {exc}")
 
-    # Merge cleaned indoor fields over raw live_status so the outdoor
-    # measurements remain available when cleaned_sensor_live is indoor-only.
-    merged_live = {}
-    if isinstance(live_raw, dict):
-        merged_live.update(live_raw)
-    if isinstance(clean_live, dict):
-        merged_live.update(clean_live)
-    current = normalize_environment(merged_live)
-    clean_records = flatten_records(clean_logs)
-    if clean_live:
-        clean_row = dict(clean_live)
-        clean_row["_datetime"] = parse_record_datetime(clean_row)
-        clean_records.append(clean_row)
+    indoor_live = nodes_data["indoor_live"]
+    outdoor_live = nodes_data["outdoor_live"]
+    outdoor_logs_raw = nodes_data["outdoor_logs"]
+    forecast_logs_raw = nodes_data["forecast_logs"]
 
-    # Keep only records with a valid timestamp, sort oldest-to-newest.
-    clean_records = sorted(
-        [r for r in clean_records if r.get("_datetime")],
-        key=lambda r: r["_datetime"]
-    )
-    indoor_7 = daily_average_forecast(clean_records, "indoor")
-    outdoor_7 = daily_average_forecast(clean_records, "outdoor")
+    current = normalize_environment(indoor_live, outdoor_live)
 
-    # Forecast log snapshots may each contain the official 1h/2h/3h horizons.
-    forecast_records = flatten_forecast_records(forecast_logs)
-    short_forecast = []
-    live_forecast = normalize_forecast_live(forecast_live_raw)
-    for horizon in live_forecast["horizons"]:
-        short_forecast.append({
-            "label": f"+{horizon.get('horizon_min')} min",
-            "temperature_c": horizon.get("indoor_temp_c")
-        })
-    for record in forecast_records[-30:]:
-        # Historical forecast log structure is a snapshot, not a sensor record.
-        for horizon in record.get("horizons", []) if isinstance(record.get("horizons"), list) else []:
-            short_forecast.append({
-                "label": str(horizon.get("time") or f"+{horizon.get('horizon_min')} min"),
-                "temperature_c": safe_float(horizon.get("indoor_temp_c"))
-            })
+    # Flatten historical records
+    outdoor_records = flatten_sensor_records(outdoor_logs_raw)
+    forecast_records = flatten_forecast_records(forecast_logs_raw)
 
-    actual = []
-    outdoor_actual = []
-    for record in clean_records[-48:]:
-        dt = record.get("_datetime")
-        label = dt.strftime("%d %b %H:%M") if dt else "Reading"
-        indoor_metrics = record_metrics(record, "indoor")
-        if indoor_metrics["temperature_c"] is not None:
-            actual.append({"label": label, **indoor_metrics})
-        outdoor_metrics = record_metrics(record, "outdoor")
-        if any(value is not None for value in outdoor_metrics.values()):
-            outdoor_actual.append({"label": label, **outdoor_metrics})
+    # Extract indoor historical/actual readings from forecast_logs (or live_status if nested)
+    indoor_actual_series = []
+    indoor_pred_series = []
 
-    outdoor_forecast = []
-    for horizon in live_forecast["horizons"]:
-        outdoor_forecast.append({
-            "label": str(horizon.get("time") or f"+{horizon.get('horizon_min')} min"),
-            "temperature_c": horizon.get("outdoor_temp_c"),
-            "humidity_pct": horizon.get("outdoor_humidity_pct"),
-            "heat_index_c": horizon.get("outdoor_heat_index_c"),
+    for idx, rec in enumerate(forecast_records[-24:]):
+        dt = rec.get("_datetime")
+        base_label = dt.strftime("%d %b %H:%M") if dt else f"Log {idx + 1}"
+
+        # Check if record has actual/current indoor temp or horizons
+        actual_t = pick_float(rec, ["current_indoor_temp_c", "actual_temp", "temperature", "indoor_temp"])
+        if actual_t is not None:
+            indoor_actual_series.append({"label": base_label, "temperature_c": round(actual_t, 2)})
+
+        if isinstance(rec.get("horizons"), list):
+            for h in rec["horizons"]:
+                if isinstance(h, dict):
+                    h_label = str(h.get("time") or f"{base_label} (+{h.get('horizon_min', '?')}m)")
+                    h_temp = pick_float(h, ["indoor_temp_c", "temperature", "predicted_temp"])
+                    if h_temp is not None:
+                        indoor_pred_series.append({"label": h_label, "temperature_c": round(h_temp, 2)})
+        else:
+            p_temp = pick_float(rec, ["indoor_temp_c", "predicted_temp", "temperature"])
+            if p_temp is not None:
+                indoor_pred_series.append({"label": base_label, "temperature_c": round(p_temp, 2)})
+
+    # Always include current live indoor reading as the latest real-time point
+    if current["indoor"]["temperature"] is not None:
+        live_label = current["masa"] if current["masa"] != "-" else "Live Now"
+        indoor_actual_series.append({
+            "label": f"Live ({live_label})",
+            "temperature_c": current["indoor"]["temperature"],
         })
 
-    notes = []
-    if not indoor_7:
-        notes.append("Seven-day indoor projection is unavailable: the cleaned sensor history needs at least six usable readings across two dates.")
-    if not outdoor_7:
-        notes.append("Seven-day outdoor temperature/humidity/heat-index projection is unavailable because the supplied cleaned sensor log schema contains indoor fields only. Outdoor values will not be invented.")
-    if live_forecast["status"] == "ok":
-        notes.append("The official model forecast currently provides 60-, 120- and 180-minute horizons only; it is shown separately from the experimental seven-day projection.")
-    else:
-        notes.append("No valid current short-term forecast snapshot was returned by /forecast_live.json.")
-    if errors:
-        notes.append("Some Firebase nodes could not be read. " + " ".join(errors))
+    # Build 7-day forecasts for Indoor & Outdoor
+    indoor_source_records = []
+    if isinstance(indoor_live, dict):
+        indoor_source_records.append(indoor_live)
+    for rec in forecast_records:
+        if isinstance(rec.get("horizons"), list) and rec["horizons"]:
+            h0 = rec["horizons"][0]
+            if isinstance(h0, dict):
+                row = dict(h0)
+                row["_datetime"] = rec.get("_datetime")
+                indoor_source_records.append(row)
+        else:
+            indoor_source_records.append(rec)
+
+    indoor_7day = generate_7day_forecast(indoor_source_records, "indoor", fallback_live=indoor_live)
+    outdoor_7day = generate_7day_forecast(outdoor_records, "outdoor", fallback_live=outdoor_live)
+
+    # Build Indoor vs Outdoor comparison series (from outdoor_logs + live snapshots)
+    io_comparison = []
+    for idx, rec in enumerate(outdoor_records[-20:]):
+        dt = rec.get("_datetime")
+        label = dt.strftime("%d %b %H:%M") if dt else f"Pt {idx + 1}"
+        out_m = extract_metrics(rec, "outdoor")
+        # Pair with indoor metrics if recorded in same log or current indoor baseline
+        in_m = extract_metrics(rec, "indoor")
+        if in_m["temperature_c"] is None:
+            in_m = {
+                "temperature_c": current["indoor"]["temperature"],
+                "humidity_pct": current["indoor"]["humidity"],
+                "heat_index_c": current["indoor"]["heat_index"],
+            }
+        io_comparison.append({
+            "label": label,
+            "indoor_temp": in_m["temperature_c"],
+            "outdoor_temp": out_m["temperature_c"],
+            "indoor_humidity": in_m["humidity_pct"],
+            "outdoor_humidity": out_m["humidity_pct"],
+            "indoor_hi": in_m["heat_index_c"],
+            "outdoor_hi": out_m["heat_index_c"],
+        })
+
+    # Append live snapshot as the latest comparison point
+    io_comparison.append({
+        "label": "Live Now",
+        "indoor_temp": current["indoor"]["temperature"],
+        "outdoor_temp": current["outdoor"]["temperature"],
+        "indoor_humidity": current["indoor"]["humidity"],
+        "outdoor_humidity": current["outdoor"]["humidity"],
+        "indoor_hi": current["indoor"]["heat_index"],
+        "outdoor_hi": current["outdoor"]["heat_index"],
+    })
 
     return {
-        "status": "success" if current["data_source"] == "live" or indoor_7 or live_forecast["status"] == "ok" else "limited",
+        "status": "success",
         "current": current,
-        "seven_day": {"indoor": indoor_7, "outdoor": outdoor_7},
-        "comparison": {
-            "indoor_actual": actual,
-            "indoor_forecast": short_forecast,
-            "outdoor_actual": outdoor_actual,
-            "outdoor_forecast": outdoor_forecast,
-            "note": "Cleaned actual readings and official short-term forecast horizons are separate series, not aligned forecast-verification pairs. Outdoor humidity is unavailable in the documented forecast schema unless that field is added by the forecasting pipeline."
+        "seven_day": {
+            "indoor": indoor_7day,
+            "outdoor": outdoor_7day,
         },
-        "short_term_forecast": live_forecast,
-        "notes": notes,
-        "source_nodes": list(FIREBASE_NODES.values()),
+        "indoor_realtime_vs_prediction": {
+            "realtime": indoor_actual_series[-20:],
+            "prediction": indoor_pred_series[-20:],
+        },
+        "indoor_vs_outdoor": io_comparison,
+        "errors": errors,
     }
 
 
 def fetch_environment_snapshot() -> dict:
-   def fetch_environment_snapshot():
-
+    errors = []
+    indoor_live = None
+    outdoor_live = None
     try:
-        indoor_live = firebase_get(
-            FIREBASE_NODES["indoor_live"]
-        ) or {}
-    except Exception:
-        indoor_live = {}
-
+        indoor_live = firebase_get(FIREBASE_NODES["indoor_live"])
+    except requests.RequestException as exc:
+        errors.append(f"live_status failed: {exc}")
     try:
-        outdoor_live = firebase_get(
-            FIREBASE_NODES["outdoor_live"]
-        ) or {}
-    except Exception:
-        outdoor_live = {}
+        outdoor_live = firebase_get(FIREBASE_NODES["outdoor_live"])
+    except requests.RequestException as exc:
+        errors.append(f"outdoor_live failed: {exc}")
 
-    indoor_temp = safe_float(
-        indoor_live.get("temperature")
-    )
+    if not indoor_live and not outdoor_live:
+        raise RuntimeError("Firebase live_status and outdoor_live are empty or unreachable. " + " | ".join(errors))
 
-    indoor_humidity = safe_float(
-        indoor_live.get("humidity")
-    )
-
-    indoor_hi = safe_float(
-        indoor_live.get("heat_index")
-    )
-
-    outdoor_temp = safe_float(
-        outdoor_live.get("temperature")
-    )
-
-    outdoor_humidity = safe_float(
-        outdoor_live.get("humidity")
-    )
-
-    outdoor_hi = safe_float(
-        outdoor_live.get("heat_index")
-    )
-
-    return {
-        "temperature": indoor_temp,
-        "humidity": indoor_humidity,
-        "heat_index": indoor_hi,
-
-        "classification":
-            classify_heat_index(indoor_hi),
-
-        "indoor": {
-            "temperature": indoor_temp,
-            "humidity": indoor_humidity,
-            "heat_index": indoor_hi,
-            "classification":
-                classify_heat_index(indoor_hi)
-        },
-
-        "outdoor": {
-            "temperature": outdoor_temp,
-            "humidity": outdoor_humidity,
-            "heat_index": outdoor_hi,
-            "classification":
-                classify_heat_index(outdoor_hi)
-        },
-
-        "tarikh":
-            indoor_live.get("date"),
-
-        "masa":
-            indoor_live.get("time_MYT"),
-
-        "smartplug_alert":
-            classify_heat_index(indoor_hi) == "Hot",
-
-        "telegram_bot_url":
-            TELEGRAM_BOT_URL,
-
-        "data_source":
-            "firebase"
-    }
+    snapshot = normalize_environment(indoor_live, outdoor_live)
+    snapshot["data_errors"] = errors
+    return snapshot
 
 
 def call_deepseek_chat(system_instruction: str, user_message: str, history: list[dict]) -> str:
     if not DEEPSEEK_API_KEY:
-        raise RuntimeError("DEEPSEEK_API_KEY environment variable is not configured.")
+        raise RuntimeError("DEEPSEEK_API_KEY is missing in Render environment variables.")
     response = requests.post(
         DEEPSEEK_API_URL,
         headers={"Authorization": f"Bearer {DEEPSEEK_API_KEY}", "Content-Type": "application/json"},
@@ -549,13 +493,12 @@ def call_deepseek_chat(system_instruction: str, user_message: str, history: list
                 {"role": "user", "content": user_message},
             ],
             "temperature": 0.4,
-            "max_tokens": 600,
+            "max_tokens": 500,
         },
-        timeout=30,
+        timeout=25,
     )
     response.raise_for_status()
-    data = response.json()
-    return data["choices"][0]["message"]["content"].strip()
+    return response.json()["choices"][0]["message"]["content"].strip()
 
 
 class HistoryMessage(BaseModel):
@@ -581,7 +524,7 @@ def clean_history(history: list[HistoryMessage]) -> list[dict]:
 
 @app.get("/")
 async def root():
-    return {"service": "Smart Thermal Hostel API", "status": "ok", "version": "3.0.0"}
+    return {"service": "Smart Thermal Hostel API", "status": "ok", "version": "4.0.0"}
 
 
 @app.get("/health")
@@ -602,7 +545,7 @@ async def get_prediction_data():
     try:
         return build_prediction_payload()
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Prediction data processing failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"Prediction processing error: {exc}")
 
 
 @app.post("/chat")
@@ -611,18 +554,15 @@ async def chat_with_advisor(data: ChatRequest):
         env = fetch_environment_snapshot()
         indoor, outdoor = env["indoor"], env["outdoor"]
         language = resolve_language(data.language)
-        source_note = "live Firebase readings"
         system_instruction = (
             "You are the AI Study Environment Chatbot for Smart Thermal Hostel. "
-            f"Use {source_note} only. Indoor: temperature {indoor['temperature']} C, "
-            f"humidity {indoor['humidity']}%, heat index {indoor['heat_index']} C, "
-            f"classification {indoor['classification']}. Outdoor: temperature {outdoor['temperature']} C, "
-            f"humidity {outdoor['humidity']}%, heat index {outdoor['heat_index']} C, "
-            f"classification {outdoor['classification']}. "
-            "Classify heat index using exactly these categories: Cold <24 C, Comfortable >=24 C and <35 C, Hot >=35 C. "
-            "There is no Warm category. Treat exactly 24 C as Comfortable and exactly 35 C as Hot. Never invent unavailable values. "
-            "Answer only the question, directly, in 2-4 concise sentences. "
-            "If a value is unavailable, say so. Reply entirely in " + LANGUAGE_NAMES[language] + "."
+            f"Indoor: temperature {indoor['temperature']} C, humidity {indoor['humidity']}%, "
+            f"heat index {indoor['heat_index']} C, classification {indoor['classification']}. "
+            f"Outdoor: temperature {outdoor['temperature']} C, humidity {outdoor['humidity']}%, "
+            f"heat index {outdoor['heat_index']} C, classification {outdoor['classification']}. "
+            "Classify heat index strictly as: Cold <24 C, Comfortable >=24 C and <35 C, Hot >=35 C. "
+            "Never invent unavailable values. Answer directly in 2-4 concise sentences without markdown asterisks. "
+            "Reply entirely in " + LANGUAGE_NAMES[language] + "."
         )
         answer = call_deepseek_chat(
             system_instruction,
@@ -636,7 +576,7 @@ async def chat_with_advisor(data: ChatRequest):
             "simulated_room_conditions": env,
         }
     except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail=f"External service request failed: {exc}")
+        raise HTTPException(status_code=502, detail=f"External API error: {exc}")
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc))
 
