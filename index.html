@@ -450,6 +450,48 @@
                             <div class="muted" id="s1DecisionText">Waiting for comparison data...</div>
                         </div>
                     </div>
+
+                    <!-- HOURLY FUTURE PREDICTION: indoor = forecast_logs, outdoor = Open-Meteo -->
+                    <div id="hourlyPanel" class="bg-card border bd rounded-xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h4 class="text-xs font-semibold txt" data-i18n="hourlyTitle">Hourly Future Prediction</h4>
+                                <p id="hourlyMeta" class="text-[11px] faint mt-0.5">--</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-inset border bd p-1 rounded-xl text-xs" role="group" aria-label="Hourly metric">
+                                <button type="button" id="hourlyTempBtn" onclick="setHourlyMode('temp')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="metricTemp">Temperature (°C)</button>
+                                <button type="button" id="hourlyHumBtn" onclick="setHourlyMode('hum')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="metricHum">Humidity (%)</button>
+                                <button type="button" id="hourlyHiBtn" onclick="setHourlyMode('hi')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="metricHi">Heat Index (°C)</button>
+                            </div>
+                        </div>
+
+                        <div id="hourlyNotice" class="hidden tone-amber tone-chip rounded-lg px-3 py-2 text-[11px]"></div>
+
+                        <div class="h-64"><canvas id="hourlyChart" aria-label="Hourly indoor and outdoor prediction chart"></canvas></div>
+
+                        <div class="overflow-x-auto max-h-80 overflow-y-auto rounded-lg border bd">
+                            <table class="w-full text-[11px] text-left whitespace-nowrap">
+                                <thead class="bg-inset muted sticky top-0">
+                                    <tr>
+                                        <th class="px-3 py-2 font-semibold" rowspan="2" data-i18n="hourlyTime">Time</th>
+                                        <th class="px-3 py-2 font-semibold text-center" colspan="3" style="color: var(--amber);" data-i18n="hourlyIndoorGroup">Indoor (forecast_logs)</th>
+                                        <th class="px-3 py-2 font-semibold text-center" colspan="3" style="color: var(--sky);" data-i18n="hourlyOutdoorGroup">Outdoor (Open-Meteo)</th>
+                                    </tr>
+                                    <tr>
+                                        <th class="px-3 py-1.5 font-medium" data-i18n="colTemp">Temp (°C)</th>
+                                        <th class="px-3 py-1.5 font-medium" data-i18n="colHum">Humidity (%)</th>
+                                        <th class="px-3 py-1.5 font-medium" data-i18n="colHi">Heat Index (°C)</th>
+                                        <th class="px-3 py-1.5 font-medium" data-i18n="colTemp">Temp (°C)</th>
+                                        <th class="px-3 py-1.5 font-medium" data-i18n="colHum">Humidity (%)</th>
+                                        <th class="px-3 py-1.5 font-medium" data-i18n="colHi">Heat Index (°C)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="hourlyBody">
+                                    <tr><td colspan="7" class="px-3 py-4 text-center faint" data-i18n="hourlyEmpty">Waiting for hourly forecast data...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- REFINED SECTION 2: THERMAL CROSSOVER ANALYTICS -->
@@ -540,6 +582,7 @@
         const LIVE_API_URL = `${BASE_URL}/live-data`;
         const CHAT_API_URL = `${BASE_URL}/chat`;
         const DASHBOARD_API_URL = `${BASE_URL}/api/dashboard?limit=36`;
+        const HOURLY_API_URL = `${BASE_URL}/api/hourly-forecast?hours=24`;
 
         const I18N = {
             en: {
@@ -587,6 +630,24 @@
                 s1Title: '1. Live Thermal Status & Heat Index',
                 s1Desc: 'Indoor vs. outdoor live telemetry, Rothfusz Heat Index, and ventilation margin.',
                 s1VentTitle: 'Ventilation & ΔHI',
+                metricHum: 'Humidity (%)',
+                hourlyTitle: 'Hourly Future Prediction',
+                hourlyTime: 'Time',
+                hourlyIndoorGroup: 'Indoor (forecast_logs)',
+                hourlyOutdoorGroup: 'Outdoor (Open-Meteo)',
+                colTemp: 'Temp (°C)',
+                colHum: 'Humidity (%)',
+                colHi: 'Heat Index (°C)',
+                hourlyEmpty: 'Waiting for hourly forecast data...',
+                hourlyNoData: 'No hourly forecast data available.',
+                hourlyMetaIn: 'Indoor: forecast_logs generated',
+                hourlyMetaOut: 'Outdoor: Open-Meteo updated',
+                hourlyStale: 'Indoor forecast_logs is outdated (its last predicted hour has already passed). Showing the latest available entry.',
+                hourlyOutErr: 'Outdoor Open-Meteo data is unavailable right now.',
+                hourlyCacheOld: 'Open-Meteo is unreachable; showing the last cached data.',
+                hourlyNow: 'now',
+                ago: 'ago',
+                min: 'min',
                 s2Title: '2. Thermal Crossover',
                 s2Desc: 'Indoor vs. outdoor temperature crossover & Δ margin (> 0: outdoor cooler)',
                 metricTemp: 'Temperature (°C)',
@@ -650,6 +711,24 @@
                 s1Title: '1. Status Termal Langsung & Indeks Haba',
                 s1Desc: 'Telemetri langsung dalaman vs luaran, Indeks Haba Rothfusz & margin pengudaraan.',
                 s1VentTitle: 'Pengudaraan & ΔHI',
+                metricHum: 'Kelembapan (%)',
+                hourlyTitle: 'Ramalan Masa Depan Setiap Jam',
+                hourlyTime: 'Masa',
+                hourlyIndoorGroup: 'Dalaman (forecast_logs)',
+                hourlyOutdoorGroup: 'Luaran (Open-Meteo)',
+                colTemp: 'Suhu (°C)',
+                colHum: 'Kelembapan (%)',
+                colHi: 'Indeks Haba (°C)',
+                hourlyEmpty: 'Menunggu data ramalan setiap jam...',
+                hourlyNoData: 'Tiada data ramalan setiap jam.',
+                hourlyMetaIn: 'Dalaman: forecast_logs dijana',
+                hourlyMetaOut: 'Luaran: Open-Meteo dikemas kini',
+                hourlyStale: 'forecast_logs dalaman sudah lapuk (jam ramalan terakhir telah berlalu). Memaparkan entri terkini yang ada.',
+                hourlyOutErr: 'Data Open-Meteo luaran tidak tersedia buat masa ini.',
+                hourlyCacheOld: 'Open-Meteo tidak dapat dicapai; memaparkan data cache terakhir.',
+                hourlyNow: 'kini',
+                ago: 'lalu',
+                min: 'min',
                 s2Title: '2. Silang Termal (Thermal Crossover)',
                 s2Desc: 'Persilangan suhu dalaman vs luaran & margin Δ (> 0: luar lebih sejuk)',
                 metricTemp: 'Suhu (°C)',
@@ -713,6 +792,24 @@
                 s1Title: '1. 实时热状态与热指数',
                 s1Desc: '室内外实时遥测、Rothfusz 热指数与通风差值。',
                 s1VentTitle: '通风与 ΔHI',
+                metricHum: '湿度 (%)',
+                hourlyTitle: '每小时未来预测',
+                hourlyTime: '时间',
+                hourlyIndoorGroup: '室内 (forecast_logs)',
+                hourlyOutdoorGroup: '室外 (Open-Meteo)',
+                colTemp: '温度 (°C)',
+                colHum: '湿度 (%)',
+                colHi: '热指数 (°C)',
+                hourlyEmpty: '正在等待每小时预测数据...',
+                hourlyNoData: '暂无每小时预测数据。',
+                hourlyMetaIn: '室内：forecast_logs 生成于',
+                hourlyMetaOut: '室外：Open-Meteo 更新于',
+                hourlyStale: '室内 forecast_logs 已过期（最后预测的时刻已过）。显示可用的最新记录。',
+                hourlyOutErr: '室外 Open-Meteo 数据暂时不可用。',
+                hourlyCacheOld: '无法连接 Open-Meteo，显示上次缓存的数据。',
+                hourlyNow: '现在',
+                ago: '前',
+                min: '分钟',
                 s2Title: '2. 热交叉分析（Thermal Crossover）',
                 s2Desc: '室内外温度交叉与 Δ 差值（> 0：室外更凉爽）',
                 metricTemp: '温度 (°C)',
@@ -776,6 +873,24 @@
                 s1Title: '1. நேரடி வெப்ப நிலை & வெப்பக் குறியீடு',
                 s1Desc: 'உள் மற்றும் வெளிப்புற நேரடித் தரவு, வெப்பக் குறியீடு மற்றும் காற்றோட்ட வேறுபாடு.',
                 s1VentTitle: 'காற்றோட்டம் & ΔHI',
+                metricHum: 'ஈரப்பதம் (%)',
+                hourlyTitle: 'மணிநேர எதிர்கால முன்கணிப்பு',
+                hourlyTime: 'நேரம்',
+                hourlyIndoorGroup: 'உள் (forecast_logs)',
+                hourlyOutdoorGroup: 'வெளிப்புறம் (Open-Meteo)',
+                colTemp: 'வெப்பநிலை (°C)',
+                colHum: 'ஈரப்பதம் (%)',
+                colHi: 'வெப்பக் குறியீடு (°C)',
+                hourlyEmpty: 'மணிநேர முன்கணிப்புத் தரவுக்காக காத்திருக்கிறது...',
+                hourlyNoData: 'மணிநேர முன்கணிப்புத் தரவு இல்லை.',
+                hourlyMetaIn: 'உள்: forecast_logs உருவாக்கப்பட்டது',
+                hourlyMetaOut: 'வெளிப்புறம்: Open-Meteo புதுப்பிப்பு',
+                hourlyStale: 'உள் forecast_logs பழையது (கடைசி முன்கணிப்பு நேரம் கடந்துவிட்டது). கிடைக்கும் சமீபத்திய பதிவு காட்டப்படுகிறது.',
+                hourlyOutErr: 'வெளிப்புற Open-Meteo தரவு தற்போது கிடைக்கவில்லை.',
+                hourlyCacheOld: 'Open-Meteo எட்ட முடியவில்லை; கடைசியாகச் சேமித்த தரவு காட்டப்படுகிறது.',
+                hourlyNow: 'இப்போது',
+                ago: 'முன்',
+                min: 'நிமி',
                 s2Title: '2. வெப்பக் குறுக்குவெட்டு (Thermal Crossover)',
                 s2Desc: 'உள் மற்றும் வெளிப்புற வெப்பநிலை குறுக்குவெட்டு & Δ வேறுபாடு',
                 metricTemp: 'வெப்பநிலை (°C)',
@@ -1070,7 +1185,13 @@
             try {
                 const res = await fetch(LIVE_API_URL);
                 const result = await res.json();
-                if (res.ok && result.data) applySnapshotToUI(result.data);
+                if (res.ok && result.data) {
+                    applySnapshotToUI(result.data);
+                } else {
+                    liveOffline = true;
+                    lastSnapshot = null;
+                    renderOffline();
+                }
             } catch (err) {
                 liveOffline = true;
                 lastSnapshot = null;
@@ -1323,7 +1444,7 @@
             if (!message) return;
 
             const history = currentChat
-                ? currentChat.messages.slice(-6).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }))
+                ? currentChat.messages.slice(-6).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.text || '').slice(0, 800) }))
                 : [];
 
             let chat = currentChat;
@@ -1398,6 +1519,9 @@
         let crossoverMode = 'temp';
         let crossoverChart = null;
         let deltaChart = null;
+        let hourlyCache = null;
+        let hourlyMode = 'temp';
+        let hourlyChart = null;
 
         const fmtNum = (v, digits = 2) =>
             v === null || v === undefined || Number.isNaN(Number(v)) ? '--' : Number(v).toFixed(digits);
@@ -1410,6 +1534,14 @@
             };
         }
 
+        function setStatusChip(id, status) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = status ? (I18N[lang][status] ? t(status) : status) : '--';
+            el.classList.remove(...TONES);
+            el.classList.add(TONE_BY_CLASS[status] || 'tone-none');
+        }
+
         function renderSection1(s1) {
             if (!s1) return;
             const ind = s1.indoor || {};
@@ -1419,18 +1551,153 @@
             document.getElementById('s1InTemp').textContent = `${fmtNum(ind.temperature)} °C`;
             document.getElementById('s1InHum').textContent = `${fmtNum(ind.humidity, 1)}%`;
             document.getElementById('s1InHI').textContent = `${fmtNum(ind.heat_index)} °C`;
-            document.getElementById('s1InStatus').textContent = ind.status || '--';
+            setStatusChip('s1InStatus', ind.status);
 
             document.getElementById('s1OutTemp').textContent = `${fmtNum(out.temperature)} °C`;
             document.getElementById('s1OutHum').textContent = `${fmtNum(out.humidity, 1)}%`;
             document.getElementById('s1OutHI').textContent = `${fmtNum(out.heat_index)} °C`;
-            document.getElementById('s1OutStatus').textContent = out.status || '--';
+            setStatusChip('s1OutStatus', out.status);
 
             document.getElementById('s1HiDiff').textContent = `ΔHI ${fmtNum(cmp.hi_difference)} °C`;
             document.getElementById('s1RelayBadge').textContent = `${cmp.control_mode || 'AUTO'} · ${cmp.relay_state || 'OFF'}`;
             document.getElementById('s1DecisionText').textContent = cmp.decision || 'No active control decision.';
             document.getElementById('s1Timestamp').textContent =
                 ind.date && ind.time_MYT ? `${ind.date} ${ind.time_MYT} MYT` : '--';
+        }
+
+        /* ---------- Hourly future prediction (Section 1) ----------
+           Indoor  = Firebase forecast_logs  (+60 / +120 / +180 min horizons)
+           Outdoor = Open-Meteo hourly temperature_2m + relative_humidity_2m
+           Heat Index = Rothfusz equation, computed by the backend for both. */
+        const HOURLY_FIELD = { temp: 'temperature_c', hum: 'humidity_pct', hi: 'heat_index_c' };
+        const HOURLY_UNIT = { temp: '°C', hum: '%', hi: '°C' };
+
+        function setHourlyMode(mode) {
+            hourlyMode = mode;
+            document.getElementById('hourlyTempBtn').setAttribute('aria-pressed', String(mode === 'temp'));
+            document.getElementById('hourlyHumBtn').setAttribute('aria-pressed', String(mode === 'hum'));
+            document.getElementById('hourlyHiBtn').setAttribute('aria-pressed', String(mode === 'hi'));
+            if (hourlyCache) renderHourly(hourlyCache);
+        }
+
+        function fmtAgo(minutes) {
+            if (minutes === null || minutes === undefined) return '';
+            if (minutes < 60) return `${minutes} ${t('min')} ${t('ago')}`;
+            const h = Math.floor(minutes / 60);
+            if (h < 48) return `${h} h ${t('ago')}`;
+            return `${Math.floor(h / 24)} d ${t('ago')}`;
+        }
+
+        function renderHourly(h) {
+            if (!h) return;
+            const rows = h.hourly || [];
+            const c = chartColors();
+            const field = HOURLY_FIELD[hourlyMode];
+            const unit = HOURLY_UNIT[hourlyMode];
+
+            // meta line + notices
+            const metaEl = document.getElementById('hourlyMeta');
+            const parts = [];
+            if (h.indoor && h.indoor.generated_at) {
+                parts.push(`${t('hourlyMetaIn')} ${h.indoor.generated_at.replace('T', ' ')} (${fmtAgo(h.indoor.age_minutes)})`);
+            }
+            if (h.outdoor && h.outdoor.fetched_at) {
+                parts.push(`${t('hourlyMetaOut')} ${h.outdoor.fetched_at.replace('T', ' ')}`);
+            }
+            metaEl.textContent = parts.length ? parts.join('  |  ') : '--';
+
+            const notices = [];
+            if (h.indoor && h.indoor.stale && (h.indoor.points || []).length) notices.push(t('hourlyStale'));
+            if (!h.outdoor || !(h.outdoor.points || []).length) notices.push(t('hourlyOutErr'));
+            else if (h.outdoor.from_cache_stale) notices.push(t('hourlyCacheOld'));
+            const noticeEl = document.getElementById('hourlyNotice');
+            noticeEl.textContent = notices.join(' ');
+            noticeEl.classList.toggle('hidden', notices.length === 0);
+
+            // table (built with DOM nodes, so no HTML injection)
+            const body = document.getElementById('hourlyBody');
+            body.textContent = '';
+            if (!rows.length) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 7;
+                td.className = 'px-3 py-4 text-center faint';
+                td.textContent = t('hourlyNoData');
+                tr.appendChild(td);
+                body.appendChild(tr);
+            }
+            rows.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-t bd' + (r.is_now ? ' font-semibold' : '');
+                const timeTd = document.createElement('td');
+                timeTd.className = 'px-3 py-1.5 txt';
+                timeTd.textContent = r.label + (r.is_now ? ` (${t('hourlyNow')})` : '');
+                tr.appendChild(timeTd);
+                [['indoor', 'var(--amber)'], ['outdoor', 'var(--sky)']].forEach(([side, color]) => {
+                    const p = r[side];
+                    [['temperature_c', 1], ['humidity_pct', 1], ['heat_index_c', 1]].forEach(([k, d]) => {
+                        const td = document.createElement('td');
+                        td.className = 'px-3 py-1.5';
+                        td.style.color = p ? color : 'var(--faint)';
+                        td.textContent = p ? fmtNum(p[k], d) : '--';
+                        tr.appendChild(td);
+                    });
+                });
+                body.appendChild(tr);
+            });
+
+            // chart
+            const labels = rows.map(r => r.label);
+            const inSeries = rows.map(r => (r.indoor && r.indoor[field] != null) ? r.indoor[field] : null);
+            const outSeries = rows.map(r => (r.outdoor && r.outdoor[field] != null) ? r.outdoor[field] : null);
+            const metricName = hourlyMode === 'temp' ? t('metricTemp') : hourlyMode === 'hum' ? t('metricHum') : t('metricHi');
+
+            if (hourlyChart) hourlyChart.destroy();
+            hourlyChart = new Chart(document.getElementById('hourlyChart'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: `${t('indoor')} · forecast_logs`,
+                            data: inSeries,
+                            borderColor: '#f97316',
+                            backgroundColor: 'rgba(249, 115, 22, 0.16)',
+                            tension: 0.3,
+                            pointRadius: 5,
+                            pointHoverRadius: 6,
+                            spanGaps: true,
+                        },
+                        {
+                            label: `${t('outdoor')} · Open-Meteo`,
+                            data: outSeries,
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.16)',
+                            tension: 0.3,
+                            pointRadius: 2.5,
+                            spanGaps: true,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: c.text, font: { size: 11 } } },
+                        title: { display: true, color: c.text, text: `${t('hourlyTitle')} — ${metricName}` },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ctx.parsed.y == null ? `${ctx.dataset.label}: --` : `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} ${unit}`,
+                            },
+                        },
+                    },
+                    scales: {
+                        x: { ticks: { color: c.text, font: { size: 10 }, maxRotation: 60, autoSkip: true, maxTicksLimit: 14 }, grid: { color: c.grid } },
+                        y: { title: { display: true, text: unit, color: c.text }, ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+                    },
+                },
+            });
         }
 
         function renderSection2(s2) {
@@ -1538,26 +1805,38 @@
         }
 
         function refreshAllCharts() {
-            if (!dashboardCache) return;
-            renderSection1(dashboardCache.section1);
-            renderSection2(dashboardCache.section2);
+            if (dashboardCache) {
+                renderSection1(dashboardCache.section1);
+                renderSection2(dashboardCache.section2);
+            }
+            if (hourlyCache) renderHourly(hourlyCache);
+        }
+
+        async function fetchJson(url) {
+            const res = await fetch(url);
+            const payload = await res.json();
+            if (!res.ok) throw new Error(payload.detail || `HTTP ${res.status}`);
+            return payload;
         }
 
         async function loadPredictionData() {
             const badge = document.getElementById('predictionStatus');
             const navBadge = document.getElementById('navGraphBadge');
             if (badge) badge.textContent = 'Syncing...';
-            try {
-                const res = await fetch(DASHBOARD_API_URL);
-                const payload = await res.json();
-                if (!res.ok) throw new Error(payload.detail || 'Failed');
-                dashboardCache = payload;
-                refreshAllCharts();
-                if (badge) badge.textContent = 'Live Synced';
-                if (navBadge) navBadge.textContent = t('ready');
-            } catch (err) {
-                if (badge) badge.textContent = 'Backend Offline';
-            }
+
+            // independent requests: one failing must not blank the other
+            const [dash, hourly] = await Promise.allSettled([
+                fetchJson(DASHBOARD_API_URL),
+                fetchJson(HOURLY_API_URL),
+            ]);
+
+            if (dash.status === 'fulfilled') dashboardCache = dash.value;
+            if (hourly.status === 'fulfilled') hourlyCache = hourly.value;
+            refreshAllCharts();
+
+            const okCount = [dash, hourly].filter(r => r.status === 'fulfilled').length;
+            if (badge) badge.textContent = okCount === 2 ? 'Live Synced' : okCount === 1 ? 'Partially Synced' : 'Backend Offline';
+            if (navBadge && okCount > 0) navBadge.textContent = t('ready');
         }
 
         document.addEventListener('DOMContentLoaded', () => {
