@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Thermal Hostel - Web Dashboard</title>
     <script>
-        // Apply saved theme before first paint so there is no flash of the wrong theme.
         (function () {
             var pref = 'auto';
             try { pref = localStorage.getItem('sth-theme') || 'auto'; } catch (e) {}
@@ -17,7 +16,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        /* ---------- Theme tokens ---------- */
         :root {
             --bg: #f3f5f9;
             --panel: #ffffff;
@@ -64,7 +62,6 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
 
-        /* ---------- Surfaces & text ---------- */
         .bg-panel   { background: var(--panel); }
         .bg-header  { background: var(--header); }
         .bg-card    { background: var(--card); }
@@ -96,7 +93,6 @@
             color: var(--accent-text);
         }
 
-        /* ---------- Tone system (Cold / Comfortable / Hot) ---------- */
         .tone-sky     { --tone: var(--sky); }
         .tone-emerald { --tone: var(--emerald); }
         .tone-amber   { --tone: var(--amber); }
@@ -125,7 +121,6 @@
             font-weight: 600;
         }
 
-        /* ---------- Chat bubbles ---------- */
         .bubble-bot  { background: var(--card); border: 1px solid var(--border); color: var(--text); }
         .bubble-user { background: var(--accent); border: 1px solid var(--accent); color: #fff; }
         .bubble-err  {
@@ -143,7 +138,6 @@
         .field::placeholder { color: var(--faint); }
         .field:focus { outline: none; border-color: var(--accent); }
 
-        /* ---------- Settings drawer ---------- */
         #settingsOverlay {
             background: rgba(2, 6, 23, .5);
             opacity: 0;
@@ -176,7 +170,6 @@
         .opt .tick { opacity: 0; }
         .opt[aria-checked="true"] .tick { opacity: 1; }
 
-        /* ---------- Chat history sub-panel ---------- */
         .hist-row {
             display: flex; align-items: center; gap: .125rem;
             border: 1px solid transparent; border-radius: .65rem;
@@ -204,9 +197,8 @@
 </head>
 <body class="font-sans min-h-screen md:h-screen flex flex-col md:flex-row md:overflow-hidden">
 
-    <!-- LEFT SIDEBAR: INDOOR vs OUTDOOR LIVE DATA, HEAT INDEX CLASSIFICATION & NAVIGATION -->
+    <!-- LEFT SIDEBAR -->
     <aside class="w-full md:w-[450px] bg-panel border-b md:border-b-0 md:border-r bd flex flex-col shrink-0 overflow-y-auto">
-        <!-- Brand Header -->
         <div class="p-4 border-b bd flex items-center justify-between">
             <div class="flex items-center space-x-3">
                 <div class="p-2 rounded-xl border accent-txt" style="background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 35%, transparent);">
@@ -224,7 +216,6 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     <span data-i18n="newChat">New</span>
                 </button>
-                <!-- Settings (mobile: shown here because this is the top of the page) -->
                 <button type="button" onclick="openSettings(this)" class="btn-soft p-2 rounded-lg md:hidden" data-i18n-aria="settings" aria-label="Settings" aria-haspopup="dialog">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
@@ -244,7 +235,6 @@
                 </span>
             </div>
 
-            <!-- SECTION 1: INDOOR ROOM -->
             <div class="tone-amber tone-box p-3 rounded-xl space-y-2.5 text-xs">
                 <div class="flex items-center justify-between">
                     <span class="tone-txt text-[11px] font-bold uppercase tracking-wider" data-i18n="indoor">Indoor Room</span>
@@ -266,7 +256,6 @@
                 </div>
             </div>
 
-            <!-- SECTION 2: OUTDOOR -->
             <div class="tone-sky tone-box p-3 rounded-xl space-y-2.5 text-xs">
                 <div class="flex items-center justify-between">
                     <span class="tone-txt text-[11px] font-bold uppercase tracking-wider" data-i18n="outdoor">Outdoor</span>
@@ -288,7 +277,6 @@
                 </div>
             </div>
 
-            <!-- HEAT INDEX CLASSIFICATION SCALE -->
             <div class="bg-card border bd p-2.5 rounded-xl text-xs">
                 <p class="text-[10px] font-semibold muted uppercase tracking-wider mb-1.5" data-i18n="scaleTitle">
                     Classification Scale (Based on Heat Index °C)
@@ -305,7 +293,6 @@
         <nav class="p-4 space-y-2 text-xs">
             <p class="text-[11px] font-semibold muted uppercase tracking-wider mb-2" data-i18n="navTitle">Dashboard Pages &amp; Tools</p>
 
-            <!-- Page 1: Chatbot Advisor -->
             <button id="nav-chat" onclick="switchPage('chat')" class="nav-item is-active w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
                 <span class="flex items-center gap-2.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -316,7 +303,6 @@
                 <span class="text-[10px] px-1.5 py-0.5 rounded" style="background: color-mix(in srgb, var(--accent) 18%, transparent);" data-i18n="active">Active</span>
             </button>
 
-            <!-- Sub-panel: saved chat history (belongs to the AI Thermal Chatbot page) -->
             <div id="historyPanel" class="ml-5 pl-3 border-l bd space-y-1.5 pb-1">
                 <div class="flex items-center justify-between">
                     <button type="button" id="historyToggle" onclick="toggleHistory()" aria-expanded="true" aria-controls="historyBody"
@@ -333,7 +319,6 @@
                 </div>
             </div>
 
-            <!-- Page 2: Predictions & Environmental Analytics -->
             <button id="nav-graph" onclick="switchPage('graph')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
                 <span class="flex items-center gap-2.5 text-left">
                     <svg class="w-4 h-4 shrink-0" style="color: var(--emerald);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -344,7 +329,6 @@
                 <span id="navGraphBadge" class="tone-emerald tone-chip text-[10px] px-1.5 py-0.5 rounded shrink-0 ml-2" data-i18n="ready">Ready</span>
             </button>
 
-            <!-- External Link: Telegram Realtime Sensor Bot -->
             <a href="https://t.me/thermalhostel_g13_bot" target="_blank" rel="noopener noreferrer"
                title="Open @thermalhostel_g13_bot for real-time sensor readings"
                class="tone-sky tone-chip w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
@@ -391,13 +375,9 @@
                 </div>
             </header>
 
-            <!-- Message Feed Container -->
             <div id="chatFeed" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4" aria-live="polite"></div>
-
-            <!-- Suggested Prompt Chips (rendered by JS so they follow the language) -->
             <div id="chips" class="px-6 py-2 flex flex-wrap gap-2 text-xs"></div>
 
-            <!-- Input Box Section -->
             <div class="p-4 md:p-5 border-t bd bg-header">
                 <form id="chatForm" onsubmit="sendMessage(event)" class="max-w-4xl mx-auto relative flex items-center">
                     <input type="text" id="userInput" required data-i18n-placeholder="placeholder"
@@ -411,7 +391,7 @@
             </div>
         </div>
 
-        <!-- VIEW 2: PREDICTIONS & ENVIRONMENTAL COMPARISONS -->
+        <!-- VIEW 2: PREDICTIONS & ENVIRONMENTAL COMPARISONS (REFINED SECTION 1 & SECTION 2) -->
         <div id="page-graph" class="hidden flex-1 flex flex-col h-full overflow-y-auto">
             <header class="h-14 border-b bd flex items-center justify-between px-6 bg-header shrink-0">
                 <div class="flex items-center space-x-2">
@@ -429,65 +409,69 @@
 
             <div class="p-4 md:p-6 w-full max-w-7xl mx-auto space-y-6">
 
-                <!-- SUBSECTION 1: 7-DAY FUTURE PREDICTION (INDOOR & OUTDOOR) -->
-                <section class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-4">
+                <!-- REFINED SECTION 1: LIVE THERMAL STATUS & HEAT INDEX -->
+                <section id="section1" class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-sm font-semibold txt" data-i18n="sec1Title">1. 7-Day Future Environmental Prediction</h3>
-                            <p class="text-xs muted mt-0.5" data-i18n="sec1Desc">Projected 7-day Temperature, Humidity, and Heat Index separated by Indoor Room and Outdoor environment.</p>
+                            <h3 class="text-sm font-semibold txt" data-i18n="s1Title">1. Live Thermal Status &amp; Heat Index</h3>
+                            <p class="text-xs muted mt-0.5" data-i18n="s1Desc">Indoor vs. outdoor live telemetry, Rothfusz Heat Index, and ventilation margin.</p>
                         </div>
-                        <span id="predictionStatus" class="tone-emerald tone-chip px-2.5 py-1 rounded text-[10px] font-semibold">Ready</span>
+                        <div class="flex items-center gap-2">
+                            <span id="s1Timestamp" class="text-[11px] faint">--</span>
+                            <span id="predictionStatus" class="tone-emerald tone-chip px-2.5 py-1 rounded text-[10px] font-semibold">Ready</span>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <!-- Indoor 7-Day Card -->
-                        <div class="tone-amber tone-box rounded-xl p-4 space-y-3">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="tone-amber tone-box rounded-xl p-4 space-y-1">
                             <div class="flex items-center justify-between">
-                                <span class="tone-txt text-xs font-bold uppercase tracking-wider" data-i18n="indoor7Day">Indoor Room — 7-Day Forecast</span>
-                                <span class="text-[10px] faint">Temp / Humidity / Heat Index</span>
+                                <span class="tone-txt font-bold uppercase tracking-wider text-[11px]" data-i18n="indoor">Indoor Room</span>
+                                <span id="s1InStatus" class="tone-chip px-2 py-0.5 rounded text-[10px] font-bold">--</span>
                             </div>
-                            <div class="h-52"><canvas id="chart7DayIndoor" aria-label="Indoor 7-day forecast chart"></canvas></div>
-                            <div id="table7DayIndoor" class="overflow-x-auto text-[11px]"></div>
+                            <div class="text-xl font-bold txt" id="s1InTemp">-- °C</div>
+                            <div class="muted"><span data-i18n="humidity">Humidity</span>: <strong id="s1InHum">--%</strong> | <span data-i18n="heatIndex">Heat Index</span>: <strong id="s1InHI">-- °C</strong></div>
                         </div>
 
-                        <!-- Outdoor 7-Day Card -->
-                        <div class="tone-sky tone-box rounded-xl p-4 space-y-3">
+                        <div class="tone-sky tone-box rounded-xl p-4 space-y-1">
                             <div class="flex items-center justify-between">
-                                <span class="tone-txt text-xs font-bold uppercase tracking-wider" data-i18n="outdoor7Day">Outdoor — 7-Day Forecast</span>
-                                <span class="text-[10px] faint">Temp / Humidity / Heat Index</span>
+                                <span class="tone-txt font-bold uppercase tracking-wider text-[11px]" data-i18n="outdoor">Outdoor</span>
+                                <span id="s1OutStatus" class="tone-chip px-2 py-0.5 rounded text-[10px] font-bold">--</span>
                             </div>
-                            <div class="h-52"><canvas id="chart7DayOutdoor" aria-label="Outdoor 7-day forecast chart"></canvas></div>
-                            <div id="table7DayOutdoor" class="overflow-x-auto text-[11px]"></div>
+                            <div class="text-xl font-bold txt" id="s1OutTemp">-- °C</div>
+                            <div class="muted"><span data-i18n="humidity">Humidity</span>: <strong id="s1OutHum">--%</strong> | <span data-i18n="heatIndex">Heat Index</span>: <strong id="s1OutHI">-- °C</strong></div>
+                        </div>
+
+                        <div class="tone-emerald tone-box rounded-xl p-4 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="tone-txt font-bold uppercase tracking-wider text-[11px]" data-i18n="s1VentTitle">Ventilation &amp; ΔHI</span>
+                                <span id="s1RelayBadge" class="tone-chip px-2 py-0.5 rounded text-[10px] font-bold">AUTO</span>
+                            </div>
+                            <div class="text-xl font-bold txt" id="s1HiDiff">ΔHI -- °C</div>
+                            <div class="muted" id="s1DecisionText">Waiting for comparison data...</div>
                         </div>
                     </div>
                 </section>
 
-                <!-- SUBSECTION 2: INDOOR TEMPERATURE REAL-TIME VS PREDICTION -->
-                <section class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-3">
-                    <div>
-                        <h3 class="text-sm font-semibold txt" data-i18n="sec2Title">2. Indoor Temperature: Real-Time vs. Prediction</h3>
-                        <p class="text-xs muted mt-0.5" data-i18n="sec2Desc">Compares real-time indoor temperature against predicted indoor trajectories from forecast logs.</p>
-                    </div>
-                    <div class="bg-card border bd rounded-xl p-4">
-                        <div class="h-64"><canvas id="chartIndoorRealVsPred" aria-label="Indoor temperature real-time vs prediction chart"></canvas></div>
-                    </div>
-                </section>
-
-                <!-- SUBSECTION 3: INDOOR VS OUTDOOR COMPARISON -->
-                <section class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-4">
+                <!-- REFINED SECTION 2: THERMAL CROSSOVER ANALYTICS -->
+                <section id="section2" class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h3 class="text-sm font-semibold txt" data-i18n="sec3Title">3. Indoor vs. Outdoor Comparison</h3>
-                            <p class="text-xs muted mt-0.5" data-i18n="sec3Desc">Compare Indoor Room against Outdoor data across Temperature, Humidity, and Heat Index.</p>
+                            <h3 class="text-sm font-semibold txt" data-i18n="s2Title">2. Thermal Crossover</h3>
+                            <p class="text-xs muted mt-0.5" id="crossoverMeta" data-i18n="s2Desc">Indoor vs. outdoor temperature crossover &amp; Δ margin (&gt; 0: outdoor cooler)</p>
                         </div>
-                        <div class="flex items-center gap-1.5 bg-card border bd p-1 rounded-xl text-xs" role="group" aria-label="Comparison Metric">
-                            <button type="button" id="btnMetricTemp" onclick="setCompareMetric('temp')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="metricTemp">Temperature (°C)</button>
-                            <button type="button" id="btnMetricHum" onclick="setCompareMetric('humidity')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="metricHum">Humidity (%)</button>
-                            <button type="button" id="btnMetricHi" onclick="setCompareMetric('hi')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="metricHi">Heat Index (°C)</button>
+                        <div class="flex items-center gap-1.5 bg-card border bd p-1 rounded-xl text-xs" role="group" aria-label="Crossover Metric">
+                            <button type="button" id="modeTempBtn" onclick="setCrossoverMode('temp')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="metricTemp">Temperature (°C)</button>
+                            <button type="button" id="modeHIBtn" onclick="setCrossoverMode('hi')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="metricHi">Heat Index (°C)</button>
                         </div>
                     </div>
-                    <div class="bg-card border bd rounded-xl p-4">
-                        <div class="h-64"><canvas id="chartIndoorVsOutdoor" aria-label="Indoor vs outdoor comparison chart"></canvas></div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div class="bg-card border bd rounded-xl p-4 lg:col-span-7">
+                            <div class="h-64"><canvas id="crossoverChart" aria-label="Indoor vs outdoor thermal crossover chart"></canvas></div>
+                        </div>
+                        <div class="bg-card border bd rounded-xl p-4 lg:col-span-5">
+                            <div class="h-64"><canvas id="deltaChart" aria-label="Thermal crossover delta margin chart"></canvas></div>
+                        </div>
                     </div>
                 </section>
 
@@ -507,7 +491,6 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-5 space-y-7 text-xs">
-            <!-- Appearance -->
             <section>
                 <h3 class="font-semibold txt mb-1" data-i18n="appearance">Appearance</h3>
                 <p class="faint mb-3" id="themeHint"></p>
@@ -527,7 +510,6 @@
                 </div>
             </section>
 
-            <!-- Language -->
             <section>
                 <h3 class="font-semibold txt mb-1" data-i18n="language">Language</h3>
                 <p class="faint mb-3" data-i18n="languageHint">Changes the dashboard and the language of chatbot replies.</p>
@@ -557,11 +539,8 @@
         const BASE_URL = 'https://smart-thermal-hostel.onrender.com';
         const LIVE_API_URL = `${BASE_URL}/live-data`;
         const CHAT_API_URL = `${BASE_URL}/chat`;
-        const PRED_API_URL = `${BASE_URL}/prediction-data`;
+        const DASHBOARD_API_URL = `${BASE_URL}/api/dashboard?limit=36`;
 
-        /* =========================================================
-           TRANSLATIONS
-           ========================================================= */
         const I18N = {
             en: {
                 appTitle: 'Smart Thermal Hostel',
@@ -605,16 +584,12 @@
                 graphHeader: 'Predictions & Environmental Analytics',
                 refreshPred: 'Refresh Predictions',
                 back: '← Back to Chatbot',
-                sec1Title: '1. 7-Day Future Environmental Prediction',
-                sec1Desc: 'Projected 7-day Temperature, Humidity, and Heat Index separated by Indoor Room and Outdoor environment.',
-                indoor7Day: 'Indoor Room — 7-Day Forecast',
-                outdoor7Day: 'Outdoor — 7-Day Forecast',
-                sec2Title: '2. Indoor Temperature: Real-Time vs. Prediction',
-                sec2Desc: 'Compares real-time indoor temperature against predicted indoor trajectories from forecast logs.',
-                sec3Title: '3. Indoor vs. Outdoor Comparison',
-                sec3Desc: 'Compare Indoor Room against Outdoor data across Temperature, Humidity, and Heat Index.',
+                s1Title: '1. Live Thermal Status & Heat Index',
+                s1Desc: 'Indoor vs. outdoor live telemetry, Rothfusz Heat Index, and ventilation margin.',
+                s1VentTitle: 'Ventilation & ΔHI',
+                s2Title: '2. Thermal Crossover',
+                s2Desc: 'Indoor vs. outdoor temperature crossover & Δ margin (> 0: outdoor cooler)',
                 metricTemp: 'Temperature (°C)',
-                metricHum: 'Humidity (%)',
                 metricHi: 'Heat Index (°C)',
                 settings: 'Settings',
                 close: 'Close',
@@ -672,16 +647,12 @@
                 graphHeader: 'Ramalan & Analitik Persekitaran',
                 refreshPred: 'Muat Semula Ramalan',
                 back: '← Kembali ke Chatbot',
-                sec1Title: '1. Ramalan Persekitaran Masa Depan 7 Hari',
-                sec1Desc: 'Unjuran Suhu, Kelembapan dan Indeks Haba 7 hari yang diasingkan untuk Bilik Dalaman dan Luaran.',
-                indoor7Day: 'Bilik Dalaman — Ramalan 7 Hari',
-                outdoor7Day: 'Luaran — Ramalan 7 Hari',
-                sec2Title: '2. Suhu Dalaman: Masa Nyata vs. Ramalan',
-                sec2Desc: 'Membandingkan suhu dalaman masa nyata dengan unjuran ramalan daripada log ramalan.',
-                sec3Title: '3. Perbandingan Dalaman vs. Luaran',
-                sec3Desc: 'Bandingkan Bilik Dalaman dan Luaran bagi Suhu, Kelembapan dan Indeks Haba.',
+                s1Title: '1. Status Termal Langsung & Indeks Haba',
+                s1Desc: 'Telemetri langsung dalaman vs luaran, Indeks Haba Rothfusz & margin pengudaraan.',
+                s1VentTitle: 'Pengudaraan & ΔHI',
+                s2Title: '2. Silang Termal (Thermal Crossover)',
+                s2Desc: 'Persilangan suhu dalaman vs luaran & margin Δ (> 0: luar lebih sejuk)',
                 metricTemp: 'Suhu (°C)',
-                metricHum: 'Kelembapan (%)',
                 metricHi: 'Indeks Haba (°C)',
                 settings: 'Tetapan',
                 close: 'Tutup',
@@ -739,16 +710,12 @@
                 graphHeader: '预测与环境分析',
                 refreshPred: '刷新预测',
                 back: '← 返回聊天机器人',
-                sec1Title: '1. 未来 7 天环境预测',
-                sec1Desc: '按室内房间和室外分开展示未来 7 天的温度、湿度和热指数预测。',
-                indoor7Day: '室内房间 — 7 天预测',
-                outdoor7Day: '室外 — 7 天预测',
-                sec2Title: '2. 室内温度：实时 vs 预测',
-                sec2Desc: '对比实时室内温度与预测日志中的室内预测趋势。',
-                sec3Title: '3. 室内 vs 室外对比',
-                sec3Desc: '对比室内与室外的温度、湿度和热指数。',
+                s1Title: '1. 实时热状态与热指数',
+                s1Desc: '室内外实时遥测、Rothfusz 热指数与通风差值。',
+                s1VentTitle: '通风与 ΔHI',
+                s2Title: '2. 热交叉分析（Thermal Crossover）',
+                s2Desc: '室内外温度交叉与 Δ 差值（> 0：室外更凉爽）',
                 metricTemp: '温度 (°C)',
-                metricHum: '湿度 (%)',
                 metricHi: '热指数 (°C)',
                 settings: '设置',
                 close: '关闭',
@@ -806,16 +773,12 @@
                 graphHeader: 'முன்கணிப்பு & சூழல் பகுப்பாய்வு',
                 refreshPred: 'முன்கணிப்பைப் புதுப்பி',
                 back: '← சாட்பாட்டுக்குத் திரும்பு',
-                sec1Title: '1. 7 நாள் எதிர்கால சூழல் முன்கணிப்பு',
-                sec1Desc: 'உள் அறை மற்றும் வெளிப்புறத்திற்கான 7 நாள் வெப்பநிலை, ஈரப்பதம் மற்றும் வெப்பக் குறியீடு முன்கணிப்பு.',
-                indoor7Day: 'உள் அறை — 7 நாள் முன்கணிப்பு',
-                outdoor7Day: 'வெளிப்புறம் — 7 நாள் முன்கணிப்பு',
-                sec2Title: '2. உள் வெப்பநிலை: நேரடி vs முன்கணிப்பு',
-                sec2Desc: 'நேரடி உள் வெப்பநிலையையும் முன்கணிப்புப் பதிவுகளையும் ஒப்பிடுகிறது.',
-                sec3Title: '3. உள் vs வெளிப்புற ஒப்பீடு',
-                sec3Desc: 'வெப்பநிலை, ஈரப்பதம் மற்றும் வெப்பக் குறியீட்டில் உள் மற்றும் வெளிப்புறத் தரவை ஒப்பிடுக.',
+                s1Title: '1. நேரடி வெப்ப நிலை & வெப்பக் குறியீடு',
+                s1Desc: 'உள் மற்றும் வெளிப்புற நேரடித் தரவு, வெப்பக் குறியீடு மற்றும் காற்றோட்ட வேறுபாடு.',
+                s1VentTitle: 'காற்றோட்டம் & ΔHI',
+                s2Title: '2. வெப்பக் குறுக்குவெட்டு (Thermal Crossover)',
+                s2Desc: 'உள் மற்றும் வெளிப்புற வெப்பநிலை குறுக்குவெட்டு & Δ வேறுபாடு',
                 metricTemp: 'வெப்பநிலை (°C)',
-                metricHum: 'ஈரப்பதம் (%)',
                 metricHi: 'வெப்பக் குறியீடு (°C)',
                 settings: 'அமைப்புகள்',
                 close: 'மூடு',
@@ -923,9 +886,6 @@
 
         const HTML_LANG = { en: 'en', ms: 'ms', zh: 'zh-CN', ta: 'ta' };
 
-        /* =========================================================
-           STATE + SAFE STORAGE
-           ========================================================= */
         function store(key, value) {
             try {
                 if (value === undefined) return localStorage.getItem(key);
@@ -955,9 +915,6 @@
             return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
         }
 
-        /* =========================================================
-           THEME
-           ========================================================= */
         const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
         function resolvedTheme() {
@@ -990,9 +947,6 @@
 
         darkQuery.addEventListener('change', () => { if (themePref === 'auto') applyTheme(); });
 
-        /* =========================================================
-           LANGUAGE
-           ========================================================= */
         function applyI18n() {
             document.documentElement.lang = HTML_LANG[lang];
             document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
@@ -1018,9 +972,6 @@
             applyI18n();
         }
 
-        /* =========================================================
-           SETTINGS PANEL
-           ========================================================= */
         function openSettings(opener) {
             settingsOpener = opener || null;
             document.getElementById('settingsOverlay').classList.add('open');
@@ -1040,9 +991,6 @@
             }
         });
 
-        /* =========================================================
-           PAGES
-           ========================================================= */
         function switchPage(page) {
             const showGraph = page === 'graph';
             document.getElementById('page-chat').classList.toggle('hidden', showGraph);
@@ -1052,9 +1000,6 @@
             if (showGraph) loadPredictionData();
         }
 
-        /* =========================================================
-           LIVE DATA
-           ========================================================= */
         const TONE_BY_CLASS = { Cold: 'tone-sky', Comfortable: 'tone-emerald', Hot: 'tone-rose' };
         const TONES = ['tone-sky', 'tone-emerald', 'tone-amber', 'tone-rose', 'tone-cyan', 'tone-none'];
 
@@ -1133,9 +1078,6 @@
             }
         }
 
-        /* =========================================================
-           CHAT HISTORY
-           ========================================================= */
         const MAX_CHATS = 30;
         const MAX_MSGS = 60;
 
@@ -1270,9 +1212,6 @@
             newChat();
         }
 
-        /* =========================================================
-           CHAT UI
-           ========================================================= */
         const feed = () => document.getElementById('chatFeed');
 
         function addRow(html) {
@@ -1453,189 +1392,155 @@
         }
 
         /* =========================================================
-           PREDICTION & COMPARISON CHARTS
+           REFINED SECTION 1 & SECTION 2 (THERMAL CROSSOVER)
            ========================================================= */
-        let predictionCache = null;
-        let activeCompareMetric = 'temp';
-        const chartInstances = {};
+        let dashboardCache = null;
+        let crossoverMode = 'temp';
+        let crossoverChart = null;
+        let deltaChart = null;
 
-        function destroyChart(id) {
-            if (chartInstances[id]) {
-                chartInstances[id].destroy();
-                delete chartInstances[id];
-            }
-        }
+        const fmtNum = (v, digits = 2) =>
+            v === null || v === undefined || Number.isNaN(Number(v)) ? '--' : Number(v).toFixed(digits);
 
         function chartColors() {
             const dark = resolvedTheme() === 'dark';
             return {
                 text: dark ? '#94a3b8' : '#475569',
-                grid: dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)',
+                grid: dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)',
             };
         }
 
-        function render7DayTable(containerId, rows) {
-            const box = document.getElementById(containerId);
-            if (!box) return;
-            if (!rows || !rows.length) {
-                box.innerHTML = '<p class="faint py-2">No forecast rows available yet.</p>';
-                return;
-            }
-            box.innerHTML = `
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b bd faint">
-                            <th class="py-1.5 pr-2">Day</th>
-                            <th class="py-1.5 px-2">Temp</th>
-                            <th class="py-1.5 px-2">Humidity</th>
-                            <th class="py-1.5 pl-2">Heat Index</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${rows.map(r => `
-                            <tr class="border-b bd/50 txt">
-                                <td class="py-1.5 pr-2 font-medium">${r.day} (${r.date})</td>
-                                <td class="py-1.5 px-2">${r.temperature_c ?? '--'}°C</td>
-                                <td class="py-1.5 px-2">${r.humidity_pct ?? '--'}%</td>
-                                <td class="py-1.5 pl-2 font-semibold">${r.heat_index_c ?? '--'}°C</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>`;
+        function renderSection1(s1) {
+            if (!s1) return;
+            const ind = s1.indoor || {};
+            const out = s1.outdoor || {};
+            const cmp = s1.comparison || {};
+
+            document.getElementById('s1InTemp').textContent = `${fmtNum(ind.temperature)} °C`;
+            document.getElementById('s1InHum').textContent = `${fmtNum(ind.humidity, 1)}%`;
+            document.getElementById('s1InHI').textContent = `${fmtNum(ind.heat_index)} °C`;
+            document.getElementById('s1InStatus').textContent = ind.status || '--';
+
+            document.getElementById('s1OutTemp').textContent = `${fmtNum(out.temperature)} °C`;
+            document.getElementById('s1OutHum').textContent = `${fmtNum(out.humidity, 1)}%`;
+            document.getElementById('s1OutHI').textContent = `${fmtNum(out.heat_index)} °C`;
+            document.getElementById('s1OutStatus').textContent = out.status || '--';
+
+            document.getElementById('s1HiDiff').textContent = `ΔHI ${fmtNum(cmp.hi_difference)} °C`;
+            document.getElementById('s1RelayBadge').textContent = `${cmp.control_mode || 'AUTO'} · ${cmp.relay_state || 'OFF'}`;
+            document.getElementById('s1DecisionText').textContent = cmp.decision || 'No active control decision.';
+            document.getElementById('s1Timestamp').textContent =
+                ind.date && ind.time_MYT ? `${ind.date} ${ind.time_MYT} MYT` : '--';
         }
 
-        function render7DayChart(canvasId, rows) {
-            destroyChart(canvasId);
-            const ctx = document.getElementById(canvasId);
-            if (!ctx || !rows || !rows.length) return;
+        function renderSection2(s2) {
+            if (!s2) return;
             const c = chartColors();
-            chartInstances[canvasId] = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: rows.map(r => r.date),
-                    datasets: [
-                        { label: 'Temp (°C)', data: rows.map(r => r.temperature_c), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.35 },
-                        { label: 'Humidity (%)', data: rows.map(r => r.humidity_pct), borderColor: '#06b6d4', backgroundColor: '#06b6d4', tension: 0.35 },
-                        { label: 'Heat Index (°C)', data: rows.map(r => r.heat_index_c), borderColor: '#f43f5e', backgroundColor: '#f43f5e', tension: 0.35 },
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { labels: { color: c.text, boxWidth: 10, font: { size: 11 } } } },
-                    scales: {
-                        x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
-                        y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } }
-                    }
-                }
+            const timeline = s2.timeline || [];
+            const labels = timeline.map(p => p.label);
+
+            const indoorSeries = timeline.map(p =>
+                crossoverMode === 'temp' ? p.indoor_temp_c : p.indoor_heat_index_c
+            );
+            const outdoorSeries = timeline.map(p =>
+                crossoverMode === 'temp' ? p.outdoor_temp_c : p.outdoor_heat_index_c
+            );
+            const deltaSeries = timeline.map((p, idx) => {
+                const a = indoorSeries[idx];
+                const b = outdoorSeries[idx];
+                return a != null && b != null ? Number((a - b).toFixed(2)) : null;
             });
-        }
 
-        function renderIndoorRealVsPred(data) {
-            destroyChart('chartIndoorRealVsPred');
-            const ctx = document.getElementById('chartIndoorRealVsPred');
-            if (!ctx || !data) return;
-            const c = chartColors();
-            const real = data.realtime || [];
-            const pred = data.prediction || [];
-            const maxLen = Math.max(real.length, pred.length);
-            const labels = Array.from({ length: maxLen }, (_, i) => (real[i]?.label || pred[i]?.label || `Point ${i + 1}`));
+            const latest = s2.latest || {};
+            const metaEl = document.getElementById('crossoverMeta');
+            if (metaEl) {
+                metaEl.textContent = latest.found
+                    ? `Latest crossover: Indoor ${fmtNum(latest.indoor_temp_c)} °C vs Outdoor ${fmtNum(latest.outdoor_temp_c)} °C (${latest.time || ''})`
+                    : ((s2.warnings && s2.warnings[0]) || t('s2Desc'));
+            }
 
-            chartInstances['chartIndoorRealVsPred'] = new Chart(ctx, {
+            const unitLabel = crossoverMode === 'temp' ? 'Temperature (°C)' : 'Heat Index (°C)';
+
+            if (crossoverChart) crossoverChart.destroy();
+            crossoverChart = new Chart(document.getElementById('crossoverChart'), {
                 type: 'line',
                 data: {
                     labels,
                     datasets: [
                         {
-                            label: 'Real-Time Indoor Temp (°C)',
-                            data: real.map(r => r.temperature_c),
-                            borderColor: '#10b981',
-                            backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                            fill: true,
-                            tension: 0.3
+                            label: `Indoor ${unitLabel}`,
+                            data: indoorSeries,
+                            borderColor: '#f97316',
+                            backgroundColor: 'rgba(249, 115, 22, 0.14)',
+                            tension: 0.3,
+                            pointRadius: 2.5,
                         },
                         {
-                            label: 'Predicted Indoor Temp (°C)',
-                            data: pred.map(p => p.temperature_c),
-                            borderColor: '#6366f1',
-                            borderDash: [5, 5],
-                            tension: 0.3
-                        }
-                    ]
+                            label: `Outdoor ${unitLabel}`,
+                            data: outdoorSeries,
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.14)',
+                            tension: 0.3,
+                            pointRadius: 2.5,
+                        },
+                    ],
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { labels: { color: c.text, font: { size: 11 } } } },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: c.text, font: { size: 11 } } },
+                        title: { display: true, color: c.text, text: `Indoor vs. Outdoor ${unitLabel}` },
+                    },
                     scales: {
                         x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
-                        y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } }
-                    }
-                }
+                        y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+                    },
+                },
             });
-        }
 
-        function setCompareMetric(metric) {
-            activeCompareMetric = metric;
-            document.getElementById('btnMetricTemp').setAttribute('aria-pressed', String(metric === 'temp'));
-            document.getElementById('btnMetricHum').setAttribute('aria-pressed', String(metric === 'humidity'));
-            document.getElementById('btnMetricHi').setAttribute('aria-pressed', String(metric === 'hi'));
-            if (predictionCache) renderIndoorVsOutdoor(predictionCache.indoor_vs_outdoor);
-        }
-
-        function renderIndoorVsOutdoor(rows) {
-            destroyChart('chartIndoorVsOutdoor');
-            const ctx = document.getElementById('chartIndoorVsOutdoor');
-            if (!ctx || !rows) return;
-            const c = chartColors();
-
-            const config = {
-                temp: { inKey: 'indoor_temp', outKey: 'outdoor_temp', unit: '°C', name: 'Temperature' },
-                humidity: { inKey: 'indoor_humidity', outKey: 'outdoor_humidity', unit: '%', name: 'Humidity' },
-                hi: { inKey: 'indoor_hi', outKey: 'outdoor_hi', unit: '°C', name: 'Heat Index' },
-            }[activeCompareMetric];
-
-            chartInstances['chartIndoorVsOutdoor'] = new Chart(ctx, {
-                type: 'line',
+            if (deltaChart) deltaChart.destroy();
+            deltaChart = new Chart(document.getElementById('deltaChart'), {
+                type: 'bar',
                 data: {
-                    labels: rows.map(r => r.label),
+                    labels,
                     datasets: [
                         {
-                            label: `Indoor ${config.name} (${config.unit})`,
-                            data: rows.map(r => r[config.inKey]),
-                            borderColor: '#f59e0b',
-                            backgroundColor: '#f59e0b',
-                            tension: 0.3
+                            label: 'Δ = Indoor − Outdoor (°C)',
+                            data: deltaSeries,
+                            backgroundColor: deltaSeries.map(v =>
+                                v !== null && v > 0 ? 'rgba(16, 185, 129, 0.78)' : 'rgba(239, 68, 68, 0.78)'
+                            ),
                         },
-                        {
-                            label: `Outdoor ${config.name} (${config.unit})`,
-                            data: rows.map(r => r[config.outKey]),
-                            borderColor: '#0ea5e9',
-                            backgroundColor: '#0ea5e9',
-                            tension: 0.3
-                        }
-                    ]
+                    ],
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { labels: { color: c.text, font: { size: 11 } } } },
+                    plugins: {
+                        legend: { labels: { color: c.text, font: { size: 11 } } },
+                        title: { display: true, color: c.text, text: 'Crossover Margin (> 0: Outdoor Cooler)' },
+                    },
                     scales: {
                         x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
-                        y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } }
-                    }
-                }
+                        y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+                    },
+                },
             });
+        }
+
+        function setCrossoverMode(mode) {
+            crossoverMode = mode;
+            document.getElementById('modeTempBtn').setAttribute('aria-pressed', String(mode === 'temp'));
+            document.getElementById('modeHIBtn').setAttribute('aria-pressed', String(mode === 'hi'));
+            if (dashboardCache) renderSection2(dashboardCache.section2);
         }
 
         function refreshAllCharts() {
-            if (!predictionCache) return;
-            render7DayChart('chart7DayIndoor', predictionCache.seven_day?.indoor);
-            render7DayTable('table7DayIndoor', predictionCache.seven_day?.indoor);
-            render7DayChart('chart7DayOutdoor', predictionCache.seven_day?.outdoor);
-            render7DayTable('table7DayOutdoor', predictionCache.seven_day?.outdoor);
-            renderIndoorRealVsPred(predictionCache.indoor_realtime_vs_prediction);
-            renderIndoorVsOutdoor(predictionCache.indoor_vs_outdoor);
+            if (!dashboardCache) return;
+            renderSection1(dashboardCache.section1);
+            renderSection2(dashboardCache.section2);
         }
 
         async function loadPredictionData() {
@@ -1643,21 +1548,18 @@
             const navBadge = document.getElementById('navGraphBadge');
             if (badge) badge.textContent = 'Syncing...';
             try {
-                const res = await fetch(PRED_API_URL);
+                const res = await fetch(DASHBOARD_API_URL);
                 const payload = await res.json();
                 if (!res.ok) throw new Error(payload.detail || 'Failed');
-                predictionCache = payload;
+                dashboardCache = payload;
                 refreshAllCharts();
                 if (badge) badge.textContent = 'Live Synced';
-                if (navBadge) navBadge.textContent = 'Ready';
+                if (navBadge) navBadge.textContent = t('ready');
             } catch (err) {
                 if (badge) badge.textContent = 'Backend Offline';
             }
         }
 
-        /* =========================================================
-           INIT
-           ========================================================= */
         document.addEventListener('DOMContentLoaded', () => {
             const label = document.getElementById('backendLabel');
             if (label) label.textContent = BASE_URL;
