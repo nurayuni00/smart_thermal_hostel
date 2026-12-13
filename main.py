@@ -1,10 +1,12 @@
 import os
+import re
 import math
 import statistics
 from datetime import datetime, date, timedelta
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
 
 import requests
+import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -15,7 +17,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
@@ -23,7 +25,10 @@ FIREBASE_BASE_URL = os.getenv(
     "FIREBASE_BASE_URL",
     "https://workshop-2-b62ed-default-rtdb.asia-southeast1.firebasedatabase.app"
 ).rstrip("/")
+FIREBASE_DB_URL = FIREBASE_BASE_URL
+FIREBASE_AUTH = os.getenv("FIREBASE_AUTH", "").strip()
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "").strip()
+DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions"
 TELEGRAM_BOT_URL = "https://t.me/thermalhostel_g13_bot"
 
@@ -50,11 +55,20 @@ REQUEST_TIMEOUT = 10
 
 def firebase_get(node: str) -> Any:
     url = f"{FIREBASE_BASE_URL}{node}"
-    response = requests.get(url, timeout=REQUEST_TIMEOUT)
+    params = {"auth": FIREBASE_AUTH} if FIREBASE_AUTH else None
+    response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
     if response.status_code == 404:
         return None
     response.raise_for_status()
     return response.json()
+
+
+async def fb_get(client: httpx.AsyncClient, path: str) -> Any:
+    url = f"{FIREBASE_DB_URL}/{path.lstrip('/')}.json"
+    params = {"auth": FIREBASE_AUTH} if FIREBASE_AUTH else None
+    resp = await client.get(url, params=params, timeout=15.0)
+    resp.raise_for_status()
+    return resp.json()
 
 
 def safe_float(value: Any) -> Optional[float]:
@@ -93,31 +107,53 @@ def classify_heat_index(heat_index_c: Optional[float]) -> str:
     return "Hot"
 
 
-def _rothfusz(t: float, rh: float) -> float:
-    return (
-        -42.379 + 2.04901523 * t + 10.14333127 * rh - 0.22475541 * t * rh
-        - 0.00683783 * t * t - 0.05481717 * rh * rh
-        + 0.00122874 * t * t * rh + 0.00085282 * t * rh * rh
-        - 0.00000199 * t * t * rh * rh
-    )
+def classify_thermal_tier(heat_index_c: Optional[float]) -> str:
+    if heat_index_c is None:
+        return "UNKNOWN"
+    if heat_index_c < 24.0:
+        return "COLD"
+    if heat_index_c < 29.0:
+        return "COOL"
+    if heat_index_c < 35.0:
+        return "COMFORT"
+    if heat_index_c < 41.0:
+        return "HOT"
+    return "EXTREME"
+
+
+def compute_heat_index_c(temp_c: Optional[float], humidity_pct: Optional[float]) -> Optional[float]:
+    """NOAA / Rothfusz Heat Index in degrees Celsius."""
+    if temp_c is None or humidity_pct is None:
+        return None
+    t_f = (float(temp_c) * 9.0 / 5.0) + 32.0
+    rh = max(0.0, min(100.0, float(humidity_pct)))
+
+    hi_simple = 0.5 * (t_f + 61.0 + ((t_f - 68.0) * 1.2) + (rh * 0.094))
+    if 0.5 * (hi_simple + t_f) < 80.0:
+        hi_f = hi_simple
+    else:
+        hi_f = (
+            -42.379
+            + 2.04901523 * t_f
+            + 10.14333127 * rh
+            - 0.22475541 * t_f * rh
+            - 6.83783e-3 * (t_f ** 2)
+            - 5.481717e-2 * (rh ** 2)
+            + 1.22874e-3 * (t_f ** 2) * rh
+            + 8.5282e-4 * t_f * (rh ** 2)
+            - 1.99e-6 * (t_f ** 2) * (rh ** 2)
+        )
+        if rh < 13.0 and 80.0 <= t_f <= 112.0:
+            hi_f -= ((13.0 - rh) / 4.0) * (((17.0 - abs(t_f - 95.0)) / 17.0) ** 0.5)
+        elif rh > 85.0 and 80.0 <= t_f <= 87.0:
+            hi_f += ((rh - 85.0) / 10.0) * ((87.0 - t_f) / 5.0)
+
+    return round((hi_f - 32.0) * 5.0 / 9.0, 5)
 
 
 def calculate_heat_index_c(temp_c: Optional[float], humidity_pct: Optional[float]) -> Optional[float]:
-    if temp_c is None or humidity_pct is None:
-        return None
-    t_f = temp_c * 9 / 5 + 32
-    rh = max(0.0, min(100.0, humidity_pct))
-    if t_f < 80:
-        hi_f = 0.5 * (t_f + 61 + ((t_f - 68) * 1.2) + (rh * 0.094))
-        if hi_f >= 80:
-            hi_f = _rothfusz(t_f, rh)
-    else:
-        hi_f = _rothfusz(t_f, rh)
-        if rh < 13 and 80 <= t_f <= 112:
-            hi_f -= ((13 - rh) / 4) * math.sqrt(max(0, (17 - abs(t_f - 95)) / 17))
-        elif rh > 85 and 80 <= t_f <= 87:
-            hi_f += ((rh - 85) / 10) * ((87 - t_f) / 5)
-    return round((hi_f - 32) * 5 / 9, 2)
+    val = compute_heat_index_c(temp_c, humidity_pct)
+    return round(val, 2) if val is not None else None
 
 
 def normalize_environment(indoor_data: Optional[dict], outdoor_data: Optional[dict]) -> dict:
@@ -130,7 +166,6 @@ def normalize_environment(indoor_data: Optional[dict], outdoor_data: Optional[di
     if indoor_hi is None:
         indoor_hi = calculate_heat_index_c(indoor_temp, indoor_humidity)
 
-    # Read from outdoor_live first, falling back to outdoor keys inside live_status if present
     outdoor_temp = pick_float(outdoor_data, ["temperature", "outdoor_temp", "outdoor_temp_c", "outdoor_temperature", "suhu_luar", "temp"])
     if outdoor_temp is None:
         outdoor_temp = pick_float(indoor_data, ["suhu_luar", "outdoor_temp", "outdoor_temperature"])
@@ -261,14 +296,12 @@ def extract_metrics(record: dict, env: str) -> dict:
 
 
 def generate_7day_forecast(records: list[dict], env: str, fallback_live: Optional[dict] = None) -> list[dict]:
-    """Builds a 7-day projection (Temp, Humidity, Heat Index) from logs or live baseline."""
     usable = []
     for r in records:
         m = extract_metrics(r, env)
         if any(v is not None for v in m.values()):
             usable.append((r.get("_datetime"), m))
 
-    # Group by day if timestamps exist
     daily_vals: list[dict] = []
     dated = [(dt, m) for dt, m in usable if dt is not None]
     if dated:
@@ -288,7 +321,6 @@ def generate_7day_forecast(records: list[dict], env: str, fallback_live: Optiona
                 "humidity_pct": statistics.mean(h_list) if h_list else None,
             })
     elif usable:
-        # Use available undated log records
         t_list = [m["temperature_c"] for _, m in usable if m["temperature_c"] is not None]
         h_list = [m["humidity_pct"] for _, m in usable if m["humidity_pct"] is not None]
         if t_list or h_list:
@@ -320,7 +352,6 @@ def generate_7day_forecast(records: list[dict], env: str, fallback_live: Optiona
     forecast_7d = []
     for day_offset in range(1, 8):
         target_date = datetime.now().date() + timedelta(days=day_offset)
-        # Gentle diurnal/weekly wave + damped trend from actual sensor logs
         wave = math.sin(day_offset * 0.9) * 0.25
         pred_t = round(base_t + (slope_t * day_offset * 0.35) + wave, 2) if base_t is not None else None
         pred_h = round(max(0.0, min(100.0, base_h + (slope_h * day_offset * 0.35) - wave * 1.5)), 2) if base_h is not None else None
@@ -334,6 +365,123 @@ def generate_7day_forecast(records: list[dict], env: str, fallback_live: Optiona
             "heat_index_c": pred_hi,
         })
     return forecast_7d
+
+
+def _format_label(iso_or_time: str) -> str:
+    if not iso_or_time:
+        return "--:--"
+    if "T" in iso_or_time:
+        return iso_or_time.split("T", 1)[1][:5]
+    return iso_or_time[:5]
+
+
+def _build_crossover_series(
+    forecast_live: Dict[str, Any],
+    forecast_logs: Dict[str, Any],
+    outdoor_live: Dict[str, Any],
+    limit: int = 36,
+) -> Dict[str, Any]:
+    """Collect chronological indoor vs. outdoor thermal crossover points from Firebase JSON."""
+    raw_entries: List[Dict[str, Any]] = []
+
+    if isinstance(forecast_logs, dict):
+        for date_key in sorted(forecast_logs.keys()):
+            day_bucket = forecast_logs[date_key]
+            if not isinstance(day_bucket, dict):
+                continue
+            for time_key in sorted(day_bucket.keys()):
+                entry = day_bucket[time_key]
+                if isinstance(entry, dict):
+                    raw_entries.append(entry)
+
+    if isinstance(forecast_live, dict) and forecast_live:
+        raw_entries.append(forecast_live)
+
+    outdoor_rh_ref = outdoor_live.get("humidity") if isinstance(outdoor_live, dict) else None
+    points: List[Dict[str, Any]] = []
+    seen_keys = set()
+
+    for entry in raw_entries:
+        tc = entry.get("thermal_crossover") or {}
+        if tc.get("found") and tc.get("indoor_temp_c") is not None and tc.get("outdoor_temp_c") is not None:
+            ts = tc.get("time") or entry.get("generated_at") or ""
+            if ts in seen_keys:
+                continue
+            seen_keys.add(ts)
+            in_t = float(tc["indoor_temp_c"])
+            out_t = float(tc["outdoor_temp_c"])
+            horizons = entry.get("horizons") or []
+            in_rh = horizons[0].get("indoor_humidity_pct") if horizons else None
+            points.append(
+                {
+                    "timestamp": ts,
+                    "label": _format_label(ts),
+                    "found": True,
+                    "minutes_from_now": tc.get("minutes_from_now", 0),
+                    "indoor_temp_c": round(in_t, 2),
+                    "outdoor_temp_c": round(out_t, 2),
+                    "temp_delta_c": round(in_t - out_t, 2),
+                    "indoor_heat_index_c": compute_heat_index_c(in_t, in_rh),
+                    "outdoor_heat_index_c": compute_heat_index_c(out_t, outdoor_rh_ref),
+                }
+            )
+        else:
+            ts = entry.get("generated_at") or ""
+            if not ts or ts in seen_keys:
+                continue
+            seen_keys.add(ts)
+            horizons = entry.get("horizons") or []
+            h0 = horizons[0] if horizons else {}
+            in_t = h0.get("indoor_temp_c")
+            out_t = h0.get("outdoor_temp_c")
+            if in_t is None or out_t is None:
+                continue
+            in_t = float(in_t)
+            out_t = float(out_t)
+            points.append(
+                {
+                    "timestamp": ts,
+                    "label": _format_label(ts),
+                    "found": False,
+                    "minutes_from_now": None,
+                    "indoor_temp_c": round(in_t, 2),
+                    "outdoor_temp_c": round(out_t, 2),
+                    "temp_delta_c": round(in_t - out_t, 2),
+                    "indoor_heat_index_c": compute_heat_index_c(in_t, h0.get("indoor_humidity_pct")),
+                    "outdoor_heat_index_c": compute_heat_index_c(out_t, outdoor_rh_ref),
+                }
+            )
+
+    points.sort(key=lambda item: item["timestamp"])
+    trimmed = points[-limit:]
+
+    latest_tc = (forecast_live or {}).get("thermal_crossover") or {}
+    horizon_points: List[Dict[str, Any]] = []
+    for h in (forecast_live or {}).get("horizons") or []:
+        in_t = h.get("indoor_temp_c")
+        out_t = h.get("outdoor_temp_c")
+        in_rh = h.get("indoor_humidity_pct")
+        if in_t is None or out_t is None:
+            continue
+        horizon_points.append(
+            {
+                "horizon_min": h.get("horizon_min"),
+                "label": f"+{h.get('horizon_min')}m ({_format_label(h.get('time', ''))})",
+                "indoor_temp_c": round(float(in_t), 2),
+                "outdoor_temp_c": round(float(out_t), 2),
+                "temp_delta_c": round(float(in_t) - float(out_t), 2),
+                "indoor_heat_index_c": compute_heat_index_c(in_t, in_rh),
+                "outdoor_heat_index_c": compute_heat_index_c(out_t, outdoor_rh_ref),
+            }
+        )
+
+    return {
+        "latest": latest_tc,
+        "warnings": (forecast_live or {}).get("warnings") or [],
+        "model": (forecast_live or {}).get("model") or {},
+        "timeline": trimmed,
+        "horizons": horizon_points,
+    }
 
 
 def build_prediction_payload() -> dict:
@@ -352,12 +500,9 @@ def build_prediction_payload() -> dict:
     forecast_logs_raw = nodes_data["forecast_logs"]
 
     current = normalize_environment(indoor_live, outdoor_live)
-
-    # Flatten historical records
     outdoor_records = flatten_sensor_records(outdoor_logs_raw)
     forecast_records = flatten_forecast_records(forecast_logs_raw)
 
-    # Extract indoor historical/actual readings from forecast_logs (or live_status if nested)
     indoor_actual_series = []
     indoor_pred_series = []
 
@@ -365,7 +510,6 @@ def build_prediction_payload() -> dict:
         dt = rec.get("_datetime")
         base_label = dt.strftime("%d %b %H:%M") if dt else f"Log {idx + 1}"
 
-        # Check if record has actual/current indoor temp or horizons
         actual_t = pick_float(rec, ["current_indoor_temp_c", "actual_temp", "temperature", "indoor_temp"])
         if actual_t is not None:
             indoor_actual_series.append({"label": base_label, "temperature_c": round(actual_t, 2)})
@@ -382,7 +526,6 @@ def build_prediction_payload() -> dict:
             if p_temp is not None:
                 indoor_pred_series.append({"label": base_label, "temperature_c": round(p_temp, 2)})
 
-    # Always include current live indoor reading as the latest real-time point
     if current["indoor"]["temperature"] is not None:
         live_label = current["masa"] if current["masa"] != "-" else "Live Now"
         indoor_actual_series.append({
@@ -390,7 +533,6 @@ def build_prediction_payload() -> dict:
             "temperature_c": current["indoor"]["temperature"],
         })
 
-    # Build 7-day forecasts for Indoor & Outdoor
     indoor_source_records = []
     if isinstance(indoor_live, dict):
         indoor_source_records.append(indoor_live)
@@ -407,13 +549,11 @@ def build_prediction_payload() -> dict:
     indoor_7day = generate_7day_forecast(indoor_source_records, "indoor", fallback_live=indoor_live)
     outdoor_7day = generate_7day_forecast(outdoor_records, "outdoor", fallback_live=outdoor_live)
 
-    # Build Indoor vs Outdoor comparison series (from outdoor_logs + live snapshots)
     io_comparison = []
     for idx, rec in enumerate(outdoor_records[-20:]):
         dt = rec.get("_datetime")
         label = dt.strftime("%d %b %H:%M") if dt else f"Pt {idx + 1}"
         out_m = extract_metrics(rec, "outdoor")
-        # Pair with indoor metrics if recorded in same log or current indoor baseline
         in_m = extract_metrics(rec, "indoor")
         if in_m["temperature_c"] is None:
             in_m = {
@@ -431,7 +571,6 @@ def build_prediction_payload() -> dict:
             "outdoor_hi": out_m["heat_index_c"],
         })
 
-    # Append live snapshot as the latest comparison point
     io_comparison.append({
         "label": "Live Now",
         "indoor_temp": current["indoor"]["temperature"],
@@ -441,6 +580,13 @@ def build_prediction_payload() -> dict:
         "indoor_hi": current["indoor"]["heat_index"],
         "outdoor_hi": current["outdoor"]["heat_index"],
     })
+
+    crossover_data = _build_crossover_series(
+        forecast_live=forecast_logs_raw if isinstance(forecast_logs_raw, dict) and "horizons" in forecast_logs_raw else {},
+        forecast_logs=forecast_logs_raw if isinstance(forecast_logs_raw, dict) else {},
+        outdoor_live=outdoor_live if isinstance(outdoor_live, dict) else {},
+        limit=36,
+    )
 
     return {
         "status": "success",
@@ -454,6 +600,7 @@ def build_prediction_payload() -> dict:
             "prediction": indoor_pred_series[-20:],
         },
         "indoor_vs_outdoor": io_comparison,
+        "crossover": crossover_data,
         "errors": errors,
     }
 
@@ -486,7 +633,7 @@ def call_deepseek_chat(system_instruction: str, user_message: str, history: list
         DEEPSEEK_API_URL,
         headers={"Authorization": f"Bearer {DEEPSEEK_API_KEY}", "Content-Type": "application/json"},
         json={
-            "model": "deepseek-chat",
+            "model": DEEPSEEK_MODEL,
             "messages": [
                 {"role": "system", "content": system_instruction},
                 *history,
@@ -522,7 +669,7 @@ def clean_history(history: list[HistoryMessage]) -> list[dict]:
     return cleaned
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 async def root():
     return {"service": "Smart Thermal Hostel API", "status": "ok", "version": "4.0.0"}
 
@@ -548,6 +695,64 @@ async def get_prediction_data():
         raise HTTPException(status_code=500, detail=f"Prediction processing error: {exc}")
 
 
+@app.get("/api/dashboard")
+async def get_dashboard(limit: int = 36) -> Dict[str, Any]:
+    async with httpx.AsyncClient() as client:
+        try:
+            indoor = await fb_get(client, "live_status") or {}
+            outdoor = await fb_get(client, "outdoor_live") or {}
+            forecast_logs = await fb_get(client, "forecast_logs") or {}
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=f"Firebase fetch error: {exc}") from exc
+
+    norm = normalize_environment(indoor, outdoor)
+    in_t = norm["indoor"]["temperature"]
+    out_t = norm["outdoor"]["temperature"]
+    in_hi = norm["indoor"]["heat_index"]
+    out_hi = norm["outdoor"]["heat_index"]
+    hi_diff = round(float(in_hi) - float(out_hi), 5) if in_hi is not None and out_hi is not None else None
+    temp_diff = round(float(in_t) - float(out_t), 2) if in_t is not None and out_t is not None else None
+
+    section1 = {
+        "indoor": {
+            "temperature": in_t,
+            "humidity": norm["indoor"]["humidity"],
+            "heat_index": in_hi,
+            "status": norm["indoor"]["classification"] or classify_thermal_tier(in_hi),
+            "date": norm["tarikh"],
+            "time_MYT": norm["masa"],
+        },
+        "outdoor": {
+            "temperature": out_t,
+            "humidity": norm["outdoor"]["humidity"],
+            "heat_index": out_hi,
+            "status": norm["outdoor"]["classification"] or classify_thermal_tier(out_hi),
+            "date": outdoor.get("date", norm["tarikh"]),
+            "time_MYT": outdoor.get("time_MYT", norm["masa"]),
+        },
+        "comparison": {
+            "hi_difference": hi_diff,
+            "temp_difference": temp_diff,
+            "control_mode": "AUTO",
+            "relay_state": "ON" if str(norm["relay_state"]) in ("1", "ON", "True", "true") else "OFF",
+            "decision": (
+                "Outdoor cooler than indoor — cross-ventilation favorable."
+                if (temp_diff is not None and temp_diff > 0)
+                else "Outdoor warmer or equal — keep room enclosed / fan per threshold."
+            ),
+        },
+    }
+
+    section2 = _build_crossover_series(
+        forecast_live={},
+        forecast_logs=forecast_logs if isinstance(forecast_logs, dict) else {},
+        outdoor_live=outdoor if isinstance(outdoor, dict) else {},
+        limit=max(6, min(limit, 120)),
+    )
+
+    return {"section1": section1, "section2": section2}
+
+
 @app.post("/chat")
 async def chat_with_advisor(data: ChatRequest):
     try:
@@ -564,11 +769,12 @@ async def chat_with_advisor(data: ChatRequest):
             "Never invent unavailable values. Answer directly in 2-4 concise sentences without markdown asterisks. "
             "Reply entirely in " + LANGUAGE_NAMES[language] + "."
         )
-        answer = call_deepseek_chat(
+        raw_answer = call_deepseek_chat(
             system_instruction,
             data.user_message.strip()[:MAX_USER_CHARS],
             clean_history(data.history),
         )
+        answer = re.sub(r"\*+", "", raw_answer).strip()
         return {
             "status": "success",
             "advice": answer,
