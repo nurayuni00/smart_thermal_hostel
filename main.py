@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="Smart Thermal Hostel API", version="4.1.0")
+app = FastAPI(title="Smart Thermal Hostel API", version="4.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -34,13 +34,14 @@ DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions"
 TELEGRAM_BOT_URL = "https://t.me/thermalhostel_g13_bot"
 
-# Open-Meteo (outdoor hourly forecast). Same settings as the URL you provided:
-# temperature_2m + relative_humidity_2m, timezone Asia/Singapore, past_days=1, forecast_days=2
-OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
-WEATHER_LATITUDE = float(os.getenv("WEATHER_LATITUDE", "2.3138"))
+# Open-Meteo HISTORICAL WEATHER API (outdoor history / model-training data).
+# Docs: https://open-meteo.com/en/docs/historical-weather-api
+# Variables: temperature_2m + relative_humidity_2m, timezone Asia/Singapore.
+OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+WEATHER_LATITUDE = float(os.getenv("WEATHER_LATITUDE", "2.3183"))
 WEATHER_LONGITUDE = float(os.getenv("WEATHER_LONGITUDE", "102.3183"))
 WEATHER_TIMEZONE = "Asia/Singapore"
-WEATHER_CACHE_SECONDS = 300  # do not hit Open-Meteo more than once per 5 minutes
+ARCHIVE_CACHE_SECONDS = 1800  # recent days get revised/filled in, so re-check every 30 min
 
 # Singapore / Malaysia are both UTC+8 with no daylight saving.
 # (Render servers run in UTC, so datetime.now() must NOT be used for local time.)
@@ -454,33 +455,45 @@ def generate_7day_forecast(records: list, env: str, fallback_live: Optional[dict
 
 
 # ----------------------------------------------------------------------------
-# Open-Meteo (outdoor hourly forecast)
+# Open-Meteo Historical Weather API (outdoor)
 # ----------------------------------------------------------------------------
-_weather_cache: Dict[str, Any] = {"ts": 0.0, "data": None}
+_archive_cache: Dict[str, Any] = {}
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
-def fetch_open_meteo(force: bool = False) -> Dict[str, Any]:
+def valid_date(value: Optional[str]) -> Optional[str]:
+    if not value or not DATE_RE.match(value):
+        return None
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        return None
+    return value
+
+
+def fetch_archive_day(day: str, force: bool = False) -> Dict[str, Any]:
     """
-    Fetch hourly temperature_2m / relative_humidity_2m (+ current) from Open-Meteo.
-    Result is cached for WEATHER_CACHE_SECONDS. If the API is down but an older
-    cached copy exists, the old copy is returned (flagged with "from_cache_stale").
+    Hourly temperature_2m / relative_humidity_2m for one calendar day (Asia/Singapore)
+    from the Open-Meteo Historical Weather API.
+
+    Returns {"points": {hour_key: {...}}, "fetched_at": str, "from_cache_stale": bool}.
+    Values are None for hours the archive has not filled in yet (it lags a few days).
     """
     now = time.monotonic()
-    cached = _weather_cache["data"]
-    if not force and cached and (now - _weather_cache["ts"]) < WEATHER_CACHE_SECONDS:
-        return cached
+    cached = _archive_cache.get(day)
+    if not force and cached and (now - cached[0]) < ARCHIVE_CACHE_SECONDS:
+        return cached[1]
 
     params = {
         "latitude": WEATHER_LATITUDE,
         "longitude": WEATHER_LONGITUDE,
+        "start_date": day,
+        "end_date": day,
         "hourly": "temperature_2m,relative_humidity_2m",
-        "current": "temperature_2m,relative_humidity_2m",
         "timezone": WEATHER_TIMEZONE,
-        "past_days": 1,
-        "forecast_days": 2,
     }
     try:
-        resp = requests.get(OPEN_METEO_URL, params=params, timeout=REQUEST_TIMEOUT)
+        resp = requests.get(OPEN_METEO_ARCHIVE_URL, params=params, timeout=REQUEST_TIMEOUT)
         resp.raise_for_status()
         raw = resp.json()
         hourly = raw.get("hourly") or {}
@@ -488,179 +501,170 @@ def fetch_open_meteo(force: bool = False) -> Dict[str, Any]:
         temps = hourly.get("temperature_2m") or []
         hums = hourly.get("relative_humidity_2m") or []
 
-        points = []
+        points: Dict[str, Any] = {}
         for i, ts in enumerate(times):
             dt = parse_iso_local(ts)
             if dt is None:
                 continue
             t_c = safe_float(temps[i]) if i < len(temps) else None
             h_pct = safe_float(hums[i]) if i < len(hums) else None
-            points.append({
-                "time": dt.strftime("%Y-%m-%dT%H:%M"),
-                "hour_key": hour_key(dt),
+            points[hour_key(dt)] = {
                 "temperature_c": round(t_c, 2) if t_c is not None else None,
                 "humidity_pct": round(h_pct, 2) if h_pct is not None else None,
                 "heat_index_c": calculate_heat_index_c(t_c, h_pct),
-            })
-
-        cur = raw.get("current") or {}
-        cur_t = safe_float(cur.get("temperature_2m"))
-        cur_h = safe_float(cur.get("relative_humidity_2m"))
-        cur_dt = parse_iso_local(cur.get("time"))
-        current = {
-            "time": cur_dt.strftime("%Y-%m-%dT%H:%M") if cur_dt else None,
-            "temperature_c": cur_t,
-            "humidity_pct": cur_h,
-            "heat_index_c": calculate_heat_index_c(cur_t, cur_h),
-        }
-
+            }
         data = {
-            "latitude": raw.get("latitude", WEATHER_LATITUDE),
-            "longitude": raw.get("longitude", WEATHER_LONGITUDE),
-            "timezone": raw.get("timezone", WEATHER_TIMEZONE),
-            "fetched_at": now_local().strftime("%Y-%m-%dT%H:%M:%S"),
-            "current": current,
             "points": points,
+            "fetched_at": now_local().strftime("%Y-%m-%dT%H:%M:%S"),
             "from_cache_stale": False,
         }
-        _weather_cache["data"] = data
-        _weather_cache["ts"] = now
+        _archive_cache[day] = (now, data)
         return data
     except (requests.RequestException, ValueError, KeyError, TypeError, IndexError):
         if cached:
-            stale = dict(cached)
+            stale = dict(cached[1])
             stale["from_cache_stale"] = True
             return stale
         raise
 
 
-def _point_view(p: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-    if not p:
-        return None
-    return {
-        "time": p.get("time"),
-        "temperature_c": p.get("temperature_c"),
-        "humidity_pct": p.get("humidity_pct"),
-        "heat_index_c": p.get("heat_index_c"),
-        "horizon_min": p.get("horizon_min"),
-    }
+def list_forecast_dates() -> List[str]:
+    """Date buckets present in forecast_logs (shallow request: keys only, very small)."""
+    data = firebase_get(FIREBASE_NODES["forecast_logs"], {"shallow": "true"})
+    if not isinstance(data, dict):
+        return []
+    return sorted(k for k in data.keys() if valid_date(k))
 
 
-def build_hourly_payload(hours: int = 24) -> Dict[str, Any]:
+def aggregate_indoor_day(day_bucket: Dict[str, Any], day: str) -> Dict[str, Any]:
     """
-    Hourly future prediction for Section 1.
-      - INDOOR  : Firebase forecast_logs (latest entry, horizons +60/+120/+180 min)
-      - OUTDOOR : Open-Meteo hourly temperature_2m + relative_humidity_2m
-      - Heat Index is computed with the Rothfusz equation for both.
+    Historical indoor prediction per hour.
+    Every forecast_logs entry predicts +60/+120/+180 min ahead. All predictions whose
+    target time falls in the same clock hour are averaged to give one value per hour.
     """
-    hours = max(1, min(int(hours), 48))
-    errors: List[str] = []
-    now = now_local()
-    start = now.replace(minute=0, second=0, microsecond=0)
-    start_key = hour_key(start)
-    end_key = hour_key(start + timedelta(hours=hours))
+    acc: Dict[str, Dict[str, list]] = {}
+    entries = 0
+    predictions = 0
+    model: Dict[str, Any] = {}
+    first_gen: Optional[datetime] = None
+    last_gen: Optional[datetime] = None
 
-    # ---- Indoor: forecast_logs -------------------------------------------------
-    indoor: Dict[str, Any] = {
-        "source": "firebase:forecast_logs",
-        "generated_at": None,
-        "age_minutes": None,
-        "stale": True,
-        "model": {},
-        "points": [],
-    }
-    latest = None
-    try:
-        latest = latest_forecast_entry(get_recent_forecast_logs(days=2))
-    except requests.RequestException as exc:
-        errors.append(f"forecast_logs: {exc}")
-
-    if latest:
-        gen_dt = parse_iso_local(latest.get("generated_at"))
-        indoor["generated_at"] = gen_dt.strftime("%Y-%m-%dT%H:%M:%S") if gen_dt else None
-        indoor["age_minutes"] = int((now - gen_dt).total_seconds() // 60) if gen_dt else None
-        indoor["model"] = latest.get("model") if isinstance(latest.get("model"), dict) else {}
-
-        horizons = [h for h in (latest.get("horizons") or []) if isinstance(h, dict)]
-        horizons.sort(key=lambda h: safe_float(h.get("horizon_min")) or 0.0)
-        for h in horizons:
-            horizon_min = safe_float(h.get("horizon_min"))
+    for time_key in sorted(day_bucket.keys()):
+        entry = day_bucket[time_key]
+        if not isinstance(entry, dict):
+            continue
+        entries += 1
+        if not model and isinstance(entry.get("model"), dict):
+            model = entry["model"]
+        gen = parse_iso_local(entry.get("generated_at"))
+        if gen is not None:
+            first_gen = gen if first_gen is None or gen < first_gen else first_gen
+            last_gen = gen if last_gen is None or gen > last_gen else last_gen
+        for h in entry.get("horizons") or []:
+            if not isinstance(h, dict):
+                continue
             h_dt = parse_iso_local(h.get("time"))
-            if h_dt is None and gen_dt is not None and horizon_min is not None:
-                h_dt = gen_dt + timedelta(minutes=horizon_min)
+            if h_dt is None and gen is not None and safe_float(h.get("horizon_min")) is not None:
+                h_dt = gen + timedelta(minutes=float(h["horizon_min"]))
             if h_dt is None:
+                continue
+            key = hour_key(round_to_hour(h_dt))
+            if not key.startswith(day):
                 continue
             t_c = safe_float(h.get("indoor_temp_c"))
             h_pct = safe_float(h.get("indoor_humidity_pct"))
             if t_c is None and h_pct is None:
                 continue
-            indoor["points"].append({
-                "time": h_dt.strftime("%Y-%m-%dT%H:%M"),
-                "hour_key": hour_key(round_to_hour(h_dt)),
-                "horizon_min": int(horizon_min) if horizon_min is not None else None,
-                "temperature_c": round(t_c, 2) if t_c is not None else None,
-                "humidity_pct": round(h_pct, 2) if h_pct is not None else None,
-                "heat_index_c": calculate_heat_index_c(t_c, h_pct),
-            })
-        if indoor["points"]:
-            last_time = max(parse_iso_local(p["time"]) for p in indoor["points"])
-            indoor["stale"] = last_time < now
-    else:
-        errors.append("forecast_logs: no forecast entries found")
+            bucket = acc.setdefault(key, {"t": [], "h": []})
+            if t_c is not None:
+                bucket["t"].append(t_c)
+            if h_pct is not None:
+                bucket["h"].append(h_pct)
+            predictions += 1
 
-    # ---- Outdoor: Open-Meteo ---------------------------------------------------
-    outdoor: Dict[str, Any] = {
-        "source": "open-meteo",
-        "latitude": WEATHER_LATITUDE,
-        "longitude": WEATHER_LONGITUDE,
-        "timezone": WEATHER_TIMEZONE,
-        "fetched_at": None,
-        "current": None,
-        "from_cache_stale": False,
-        "points": [],
+    hours: Dict[str, Any] = {}
+    for key, v in acc.items():
+        t_avg = statistics.mean(v["t"]) if v["t"] else None
+        h_avg = statistics.mean(v["h"]) if v["h"] else None
+        hours[key] = {
+            "temperature_c": round(t_avg, 2) if t_avg is not None else None,
+            "humidity_pct": round(h_avg, 2) if h_avg is not None else None,
+            "heat_index_c": calculate_heat_index_c(t_avg, h_avg),
+            "n": max(len(v["t"]), len(v["h"])),
+        }
+    return {
+        "hours": hours,
+        "entries": entries,
+        "predictions": predictions,
+        "model": model,
+        "first_generated": first_gen.strftime("%H:%M") if first_gen else None,
+        "last_generated": last_gen.strftime("%H:%M") if last_gen else None,
     }
-    outdoor_all: Dict[str, Dict[str, Any]] = {}
+
+
+def build_hourly_history_payload(day: Optional[str] = None) -> Dict[str, Any]:
+    """
+    Section 1 hourly panel (historical):
+      - INDOOR  : historical Firebase forecast_logs for the chosen date
+      - OUTDOOR : Open-Meteo Historical Weather API for the same date
+      - Heat Index (Rothfusz) is computed for both from temperature + humidity.
+    """
+    errors: List[str] = []
+    available: List[str] = []
     try:
-        weather = fetch_open_meteo()
-        outdoor["latitude"] = weather["latitude"]
-        outdoor["longitude"] = weather["longitude"]
-        outdoor["timezone"] = weather["timezone"]
-        outdoor["fetched_at"] = weather["fetched_at"]
-        outdoor["current"] = weather["current"]
-        outdoor["from_cache_stale"] = weather.get("from_cache_stale", False)
-        outdoor_all = {p["hour_key"]: p for p in weather["points"]}
-        outdoor["points"] = [p for p in weather["points"] if start_key <= p["hour_key"] < end_key]
+        available = list_forecast_dates()
+    except requests.RequestException as exc:
+        errors.append(f"forecast_logs dates: {exc}")
+
+    day = valid_date(day) or (available[-1] if available else now_local().strftime("%Y-%m-%d"))
+
+    # ---- Indoor ----
+    indoor: Dict[str, Any] = {
+        "source": "firebase:forecast_logs", "entries": 0, "predictions": 0,
+        "model": {}, "first_generated": None, "last_generated": None,
+    }
+    indoor_hours: Dict[str, Any] = {}
+    try:
+        bucket = firebase_get(f"/forecast_logs/{day}.json")
+        if isinstance(bucket, dict):
+            agg = aggregate_indoor_day(bucket, day)
+            indoor_hours = agg.pop("hours")
+            indoor.update(agg)
+    except requests.RequestException as exc:
+        errors.append(f"forecast_logs/{day}: {exc}")
+
+    # ---- Outdoor ----
+    outdoor: Dict[str, Any] = {
+        "source": "open-meteo-historical", "latitude": WEATHER_LATITUDE, "longitude": WEATHER_LONGITUDE,
+        "timezone": WEATHER_TIMEZONE, "fetched_at": None, "from_cache_stale": False,
+        "available": False,
+    }
+    outdoor_hours: Dict[str, Any] = {}
+    try:
+        archive = fetch_archive_day(day)
+        outdoor_hours = archive["points"]
+        outdoor["fetched_at"] = archive["fetched_at"]
+        outdoor["from_cache_stale"] = archive.get("from_cache_stale", False)
+        outdoor["available"] = any(p.get("temperature_c") is not None for p in outdoor_hours.values())
     except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
-        errors.append(f"open-meteo: {exc}")
+        errors.append(f"open-meteo-historical: {exc}")
 
-    # ---- Merge into one hourly table ------------------------------------------
-    rows: Dict[str, Dict[str, Any]] = {}
-    for p in outdoor["points"]:
-        rows[p["hour_key"]] = {"hour_key": p["hour_key"], "indoor": None, "outdoor": p}
-    for p in indoor["points"]:
-        row = rows.setdefault(
-            p["hour_key"],
-            {"hour_key": p["hour_key"], "indoor": None, "outdoor": outdoor_all.get(p["hour_key"])},
-        )
-        row["indoor"] = p
-
+    # ---- Merge into a 24-hour table ----
+    base = datetime.strptime(day, "%Y-%m-%d")
     hourly = []
-    for key in sorted(rows.keys()):
-        row = rows[key]
-        dt = datetime.strptime(key, "%Y-%m-%dT%H:00")
-        hourly.append({
-            "hour_key": key,
-            "label": dt.strftime("%H:%M") if dt.date() == now.date() else dt.strftime("%d %b %H:%M"),
-            "is_now": key == start_key,
-            "indoor": _point_view(row["indoor"]),
-            "outdoor": _point_view(row["outdoor"]),
-        })
+    for i in range(24):
+        key = hour_key(base + timedelta(hours=i))
+        in_p = indoor_hours.get(key)
+        out_p = outdoor_hours.get(key)
+        if out_p is not None and out_p.get("temperature_c") is None and out_p.get("humidity_pct") is None:
+            out_p = None
+        hourly.append({"hour_key": key, "label": f"{i:02d}:00", "indoor": in_p, "outdoor": out_p})
 
     return {
         "status": "success",
-        "generated_at": now.strftime("%Y-%m-%dT%H:%M:%S"),
+        "date": day,
+        "available_dates": available,
         "timezone": WEATHER_TIMEZONE,
-        "hours": hours,
         "indoor": indoor,
         "outdoor": outdoor,
         "hourly": hourly,
@@ -995,7 +999,7 @@ def clean_history(history: List[HistoryMessage]) -> list:
 # ----------------------------------------------------------------------------
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
-    return {"service": "Smart Thermal Hostel API", "status": "ok", "version": "4.1.0"}
+    return {"service": "Smart Thermal Hostel API", "status": "ok", "version": "4.2.0"}
 
 
 @app.get("/health")
@@ -1019,13 +1023,15 @@ def get_prediction_data():
         raise HTTPException(status_code=500, detail=f"Prediction processing error: {exc}")
 
 
-@app.get("/api/hourly-forecast")
-def get_hourly_forecast(hours: int = 24) -> Dict[str, Any]:
-    """Section 1 hourly forecast: indoor = forecast_logs, outdoor = Open-Meteo."""
+@app.get("/api/hourly-history")
+def get_hourly_history(date: Optional[str] = None) -> Dict[str, Any]:
+    """Section 1 hourly panel: indoor = historical forecast_logs, outdoor = Open-Meteo Historical API."""
+    if date is not None and valid_date(date) is None:
+        raise HTTPException(status_code=400, detail="date must be YYYY-MM-DD")
     try:
-        return build_hourly_payload(hours)
+        return build_hourly_history_payload(date)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Hourly forecast error: {exc}")
+        raise HTTPException(status_code=500, detail=f"Hourly history error: {exc}")
 
 
 @app.get("/api/dashboard")
@@ -1098,13 +1104,18 @@ def get_dashboard(limit: int = 36) -> Dict[str, Any]:
         },
     }
 
-    # Humidity per hour from Open-Meteo makes the outdoor Heat Index in Section 2 more accurate
+    # Per-hour humidity from the Open-Meteo Historical API makes the outdoor Heat Index in
+    # Section 2 accurate for the logged days (falls back to live humidity where it is missing).
     rh_lookup: Dict[str, float] = {}
-    try:
-        weather = fetch_open_meteo()
-        rh_lookup = {p["hour_key"]: p["humidity_pct"] for p in weather["points"] if p.get("humidity_pct") is not None}
-    except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
-        errors.append(f"open-meteo: {exc}")
+    for day_key in sorted(forecast_logs.keys())[-2:]:
+        if valid_date(day_key) is None:
+            continue
+        try:
+            for k, p in fetch_archive_day(day_key)["points"].items():
+                if p.get("humidity_pct") is not None:
+                    rh_lookup[k] = p["humidity_pct"]
+        except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
+            errors.append(f"open-meteo-historical {day_key}: {exc}")
 
     section2 = _build_crossover_series(
         forecast_live={},
