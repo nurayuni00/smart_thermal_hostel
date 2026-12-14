@@ -502,25 +502,46 @@
 
                 <!-- REFINED SECTION 2: THERMAL CROSSOVER ANALYTICS -->
                 <section id="section2" class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h3 class="text-sm font-semibold txt" data-i18n="s2Title">2. Thermal Crossover</h3>
-                            <p class="text-xs muted mt-0.5" id="crossoverMeta" data-i18n="s2Desc">Indoor vs. outdoor temperature crossover &amp; Δ margin (&gt; 0: outdoor cooler)</p>
+                    <div>
+                        <h3 class="text-sm font-semibold txt" data-i18n="s2Title">2. Thermal Crossover</h3>
+                        <p class="text-xs muted mt-0.5" id="crossoverMeta" data-i18n="s2Desc">Indoor vs. outdoor temperature crossover &amp; Δ margin (&gt; 0: outdoor cooler)</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                        <label class="flex items-center gap-1.5 muted">
+                            <span data-i18n="hourlyDate">Date</span>
+                            <select id="xDate" onchange="loadCrossover()" class="field px-2 py-1.5 rounded-lg text-xs"></select>
+                        </label>
+                        <label class="flex items-center gap-1.5 muted">
+                            <span data-i18n="xHorizon">Forecast horizon</span>
+                            <select id="xHorizon" onchange="loadCrossover()" class="field px-2 py-1.5 rounded-lg text-xs">
+                                <option value="60">+1 h</option>
+                                <option value="120">+2 h</option>
+                                <option value="180">+3 h</option>
+                            </select>
+                        </label>
+                        <div class="flex items-center gap-1.5 bg-card border bd p-1 rounded-xl" role="group" aria-label="Crossover view">
+                            <button type="button" id="xViewRawBtn" onclick="setCrossoverView('raw')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="xViewRaw">Full day</button>
+                            <button type="button" id="xViewHourBtn" onclick="setCrossoverView('hourly')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="xViewHour">Hourly</button>
                         </div>
-                        <div class="flex items-center gap-1.5 bg-card border bd p-1 rounded-xl text-xs" role="group" aria-label="Crossover Metric">
+                        <div class="flex items-center gap-1.5 bg-card border bd p-1 rounded-xl" role="group" aria-label="Crossover Metric">
                             <button type="button" id="modeTempBtn" onclick="setCrossoverMode('temp')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="metricTemp">Temperature (°C)</button>
                             <button type="button" id="modeHIBtn" onclick="setCrossoverMode('hi')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="metricHi">Heat Index (°C)</button>
                         </div>
                     </div>
 
+                    <div id="xNotice" class="hidden tone-amber tone-chip rounded-lg px-3 py-2 text-[11px]"></div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
                         <div class="bg-card border bd rounded-xl p-4 lg:col-span-7">
-                            <div class="h-64"><canvas id="crossoverChart" aria-label="Indoor vs outdoor thermal crossover chart"></canvas></div>
+                            <div class="h-72"><canvas id="crossoverChart" aria-label="Indoor vs outdoor thermal crossover chart"></canvas></div>
                         </div>
                         <div class="bg-card border bd rounded-xl p-4 lg:col-span-5">
-                            <div class="h-64"><canvas id="deltaChart" aria-label="Thermal crossover delta margin chart"></canvas></div>
+                            <div class="h-72"><canvas id="deltaChart" aria-label="Thermal crossover delta margin chart"></canvas></div>
                         </div>
                     </div>
+
+                    <div id="xSummary" class="bg-card border bd rounded-xl p-4 text-xs space-y-1.5 muted"></div>
                 </section>
 
             </div>
@@ -587,7 +608,8 @@
         const BASE_URL = 'https://smart-thermal-hostel.onrender.com';
         const LIVE_API_URL = `${BASE_URL}/live-data`;
         const CHAT_API_URL = `${BASE_URL}/chat`;
-        const DASHBOARD_API_URL = `${BASE_URL}/api/dashboard?limit=36`;
+        const DASHBOARD_API_URL = `${BASE_URL}/api/dashboard`;
+        const CROSSOVER_API_URL = `${BASE_URL}/api/crossover`;
         const HOURLY_API_URL = `${BASE_URL}/api/hourly-history`;
 
         const I18N = {
@@ -649,6 +671,33 @@
                 hourlyInEmpty: 'No forecast_logs entries found for this date.',
                 hourlyOutErr: 'Open-Meteo Historical data could not be loaded right now.',
                 hourlyCacheOld: 'Open-Meteo is unreachable; showing the last cached data.',
+                xHorizon: 'Forecast horizon',
+                xViewRaw: 'Full day',
+                xViewHour: 'Hourly',
+                xIndoor: 'Indoor (predicted)',
+                xOutApi: 'Outdoor (forecast API)',
+                xOutSensor: 'Outdoor sensor',
+                xCrossApi: 'Crossover (API)',
+                xCrossSensor: 'Crossover (sensor)',
+                xDelta: 'Δ = Indoor − Outdoor (> 0: outdoor cooler)',
+                xDeltaApi: 'Δ vs forecast API',
+                xDeltaSensor: 'Δ vs sensor',
+                xMetaPred: 'Indoor & outdoor API: forecast_logs prediction',
+                xMetaSensor: 'outdoor sensor: outdoor_logs',
+                xSrcApi: 'Forecast API',
+                xSrcSensor: 'Sensor',
+                xCoolerAt: 'outdoor becomes cooler at',
+                xWarmerAt: 'outdoor becomes warmer at',
+                xNoCross: 'no crossover',
+                xStayCool: 'outdoor stayed cooler than indoor',
+                xStayWarm: 'outdoor stayed warmer than indoor',
+                xNoSensor: 'no outdoor sensor data for this date',
+                xBias: 'Forecast API vs sensor (outdoor temperature)',
+                xBiasMean: 'mean bias',
+                xBiasPairs: 'pairs',
+                xBiasNeg: 'negative = the API reads cooler than your sensor',
+                xEmpty: 'No forecast_logs data for this date.',
+                xErr: 'Could not load crossover data',
                 hourlyTime: 'Time',
                 colTemp: 'Temp (°C)',
                 colHum: 'Humidity (%)',
@@ -731,6 +780,33 @@
                 hourlyInEmpty: 'Tiada entri forecast_logs untuk tarikh ini.',
                 hourlyOutErr: 'Data Open-Meteo Sejarah tidak dapat dimuatkan buat masa ini.',
                 hourlyCacheOld: 'Open-Meteo tidak dapat dicapai; memaparkan data cache terakhir.',
+                xHorizon: 'Ufuk ramalan',
+                xViewRaw: 'Sehari penuh',
+                xViewHour: 'Setiap jam',
+                xIndoor: 'Dalaman (ramalan)',
+                xOutApi: 'Luaran (API ramalan)',
+                xOutSensor: 'Penderia luaran',
+                xCrossApi: 'Silang (API)',
+                xCrossSensor: 'Silang (penderia)',
+                xDelta: 'Δ = Dalaman − Luaran (> 0: luaran lebih sejuk)',
+                xDeltaApi: 'Δ vs API ramalan',
+                xDeltaSensor: 'Δ vs penderia',
+                xMetaPred: 'Dalaman & API luaran: ramalan forecast_logs',
+                xMetaSensor: 'penderia luaran: outdoor_logs',
+                xSrcApi: 'API ramalan',
+                xSrcSensor: 'Penderia',
+                xCoolerAt: 'luaran menjadi lebih sejuk pada',
+                xWarmerAt: 'luaran menjadi lebih panas pada',
+                xNoCross: 'tiada persilangan',
+                xStayCool: 'luaran kekal lebih sejuk daripada dalaman',
+                xStayWarm: 'luaran kekal lebih panas daripada dalaman',
+                xNoSensor: 'tiada data penderia luaran untuk tarikh ini',
+                xBias: 'API ramalan vs penderia (suhu luaran)',
+                xBiasMean: 'purata sisihan',
+                xBiasPairs: 'pasangan',
+                xBiasNeg: 'negatif = API membaca lebih sejuk daripada penderia anda',
+                xEmpty: 'Tiada data forecast_logs untuk tarikh ini.',
+                xErr: 'Data persilangan tidak dapat dimuatkan',
                 hourlyTime: 'Masa',
                 colTemp: 'Suhu (°C)',
                 colHum: 'Kelembapan (%)',
@@ -813,6 +889,33 @@
                 hourlyInEmpty: '该日期没有 forecast_logs 记录。',
                 hourlyOutErr: '暂时无法加载 Open-Meteo 历史数据。',
                 hourlyCacheOld: '无法连接 Open-Meteo，显示上次缓存的数据。',
+                xHorizon: '预测时长',
+                xViewRaw: '全天',
+                xViewHour: '每小时',
+                xIndoor: '室内（预测）',
+                xOutApi: '室外（预测 API）',
+                xOutSensor: '室外传感器',
+                xCrossApi: '交叉点（API）',
+                xCrossSensor: '交叉点（传感器）',
+                xDelta: 'Δ = 室内 − 室外（> 0：室外更凉）',
+                xDeltaApi: 'Δ（对比预测 API）',
+                xDeltaSensor: 'Δ（对比传感器）',
+                xMetaPred: '室内与室外 API：forecast_logs 预测',
+                xMetaSensor: '室外传感器：outdoor_logs',
+                xSrcApi: '预测 API',
+                xSrcSensor: '传感器',
+                xCoolerAt: '室外变凉于',
+                xWarmerAt: '室外变热于',
+                xNoCross: '无交叉',
+                xStayCool: '室外始终比室内凉',
+                xStayWarm: '室外始终比室内热',
+                xNoSensor: '该日期没有室外传感器数据',
+                xBias: '预测 API 与传感器对比（室外温度）',
+                xBiasMean: '平均偏差',
+                xBiasPairs: '对数据',
+                xBiasNeg: '负值 = API 读数比您的传感器更低',
+                xEmpty: '该日期没有 forecast_logs 数据。',
+                xErr: '无法加载交叉数据',
                 hourlyTime: '时间',
                 colTemp: '温度 (°C)',
                 colHum: '湿度 (%)',
@@ -895,6 +998,33 @@
                 hourlyInEmpty: 'இந்தத் தேதிக்கு forecast_logs பதிவுகள் இல்லை.',
                 hourlyOutErr: 'Open-Meteo வரலாற்றுத் தரவை இப்போது ஏற்ற முடியவில்லை.',
                 hourlyCacheOld: 'Open-Meteo எட்ட முடியவில்லை; கடைசியாகச் சேமித்த தரவு காட்டப்படுகிறது.',
+                xHorizon: 'முன்கணிப்பு நேரம்',
+                xViewRaw: 'முழு நாள்',
+                xViewHour: 'மணிநேரம்',
+                xIndoor: 'உள் (முன்கணிப்பு)',
+                xOutApi: 'வெளிப்புறம் (முன்கணிப்பு API)',
+                xOutSensor: 'வெளிப்புற உணரி',
+                xCrossApi: 'குறுக்கு (API)',
+                xCrossSensor: 'குறுக்கு (உணரி)',
+                xDelta: 'Δ = உள் − வெளிப்புறம் (> 0: வெளிப்புறம் குளிர்)',
+                xDeltaApi: 'Δ முன்கணிப்பு API உடன்',
+                xDeltaSensor: 'Δ உணரியுடன்',
+                xMetaPred: 'உள் & வெளிப்புற API: forecast_logs முன்கணிப்பு',
+                xMetaSensor: 'வெளிப்புற உணரி: outdoor_logs',
+                xSrcApi: 'முன்கணிப்பு API',
+                xSrcSensor: 'உணரி',
+                xCoolerAt: 'வெளிப்புறம் குளிர்ச்சியாகிறது',
+                xWarmerAt: 'வெளிப்புறம் வெப்பமாகிறது',
+                xNoCross: 'குறுக்கு இல்லை',
+                xStayCool: 'வெளிப்புறம் உள்ளதை விடக் குளிராகவே இருந்தது',
+                xStayWarm: 'வெளிப்புறம் உள்ளதை விட வெப்பமாகவே இருந்தது',
+                xNoSensor: 'இந்தத் தேதிக்கு வெளிப்புற உணரித் தரவு இல்லை',
+                xBias: 'முன்கணிப்பு API vs உணரி (வெளிப்புற வெப்பநிலை)',
+                xBiasMean: 'சராசரி விலகல்',
+                xBiasPairs: 'ஜோடிகள்',
+                xBiasNeg: 'எதிர்மறை = API உங்கள் உணரியை விடக் குறைவாகக் காட்டுகிறது',
+                xEmpty: 'இந்தத் தேதிக்கு forecast_logs தரவு இல்லை.',
+                xErr: 'குறுக்குத் தரவை ஏற்ற முடியவில்லை',
                 hourlyTime: 'நேரம்',
                 colTemp: 'வெப்பநிலை (°C)',
                 colHum: 'ஈரப்பதம் (%)',
@@ -1530,6 +1660,8 @@
         let crossoverChart = null;
         let deltaChart = null;
         let hourlyCache = null;
+        let crossoverCache = null;
+        let crossoverView = 'raw';
         let hourlyMode = 'temp';
         let hourlyChart = null;
 
@@ -1728,115 +1860,229 @@
             }
         }
 
-        function renderSection2(s2) {
-            if (!s2) return;
-            const c = chartColors();
-            const timeline = s2.timeline || [];
-            const labels = timeline.map(p => p.label);
+        const minToLabel = (m) => {
+            const total = Math.round(m);
+            return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+        };
 
-            const indoorSeries = timeline.map(p =>
-                crossoverMode === 'temp' ? p.indoor_temp_c : p.indoor_heat_index_c
-            );
-            const outdoorSeries = timeline.map(p =>
-                crossoverMode === 'temp' ? p.outdoor_temp_c : p.outdoor_heat_index_c
-            );
-            const deltaSeries = timeline.map((p, idx) => {
-                const a = indoorSeries[idx];
-                const b = outdoorSeries[idx];
-                return a != null && b != null ? Number((a - b).toFixed(2)) : null;
+        function fillCrossoverSelects(x) {
+            const sel = document.getElementById('xDate');
+            const dates = (x.available_dates && x.available_dates.length) ? x.available_dates.slice().reverse() : [x.date];
+            if (!dates.includes(x.date)) dates.unshift(x.date);
+            sel.textContent = '';
+            dates.forEach(d => {
+                const o = document.createElement('option');
+                o.value = d;
+                o.textContent = d;
+                sel.appendChild(o);
             });
+            sel.value = x.date;
+            document.getElementById('xHorizon').value = String(x.horizon_min);
+            document.getElementById('xViewRawBtn').setAttribute('aria-pressed', String(x.view === 'raw'));
+            document.getElementById('xViewHourBtn').setAttribute('aria-pressed', String(x.view === 'hourly'));
+        }
 
-            const latest = s2.latest || {};
+        function renderCrossover(x) {
+            if (!x) return;
+            fillCrossoverSelects(x);
+            const c = chartColors();
+            const dark = resolvedTheme() === 'dark';
+            const key = crossoverMode === 'temp' ? 'temp' : 'hi';
+            const pts = x.points || [];
+            const isRaw = x.view === 'raw';
+            const val = (p, src) => (p[src] && p[src][key] != null) ? p[src][key] : null;
+            const toXY = (arr, src) => arr.filter(p => val(p, src) != null).map(p => ({ x: p.minute, y: val(p, src) }));
+
+            const indoorD = toXY(pts, 'indoor');
+            const apiD = toXY(pts, 'api');
+            const sensorD = (isRaw && (x.sensor_raw || []).length)
+                ? x.sensor_raw.filter(p => p[key] != null).map(p => ({ x: p.minute, y: p[key] }))
+                : toXY(pts, 'sensor');
+
+            const cr = (x.crossings && x.crossings[key]) || { api: [], sensor: [] };
+            const crApi = (cr.api || []).map(k => ({ x: k.minute, y: k.value }));
+            const crSensor = (cr.sensor || []).map(k => ({ x: k.minute, y: k.value }));
+
+            const deltaOf = (src) => pts
+                .filter(p => val(p, 'indoor') != null && val(p, src) != null)
+                .map(p => ({ x: p.minute, y: Number((val(p, 'indoor') - val(p, src)).toFixed(2)) }));
+            const dApi = deltaOf('api');
+            const dSensor = deltaOf('sensor');
+
+            const allX = [...indoorD, ...apiD, ...sensorD].map(d => d.x);
+            const xMin = allX.length ? Math.floor(Math.min(...allX) / 120) * 120 : 0;
+            const xMax = allX.length ? Math.ceil(Math.max(...allX) / 120) * 120 : 1440;
+
+            // ---- notices + meta ----
+            const notes = [];
+            if (!pts.length || !x.stats || !x.stats.indoor_points) notes.push(t('xEmpty'));
+            if ((x.errors || []).some(e => e.startsWith('open-meteo'))) notes.push(t('hourlyOutErr'));
+            const noticeEl = document.getElementById('xNotice');
+            noticeEl.textContent = notes.join(' ');
+            noticeEl.classList.toggle('hidden', notes.length === 0);
+
             const metaEl = document.getElementById('crossoverMeta');
             if (metaEl) {
-                metaEl.textContent = latest.found
-                    ? `Latest crossover: Indoor ${fmtNum(latest.indoor_temp_c)} °C vs Outdoor ${fmtNum(latest.outdoor_temp_c)} °C (${latest.time || ''})`
-                    : ((s2.warnings && s2.warnings[0]) || t('s2Desc'));
+                metaEl.textContent = `${x.date} · ${t('xMetaPred')} +${x.horizon_min / 60} h · ${t('xMetaSensor')}` +
+                    (x.stats ? ` · n = ${x.stats.indoor_points} / ${x.stats.sensor_points}` : '');
             }
 
-            const unitLabel = crossoverMode === 'temp' ? 'Temperature (°C)' : 'Heat Index (°C)';
+            // ---- shared chart options ----
+            const timeScale = {
+                type: 'linear',
+                min: xMin,
+                max: xMax,
+                ticks: { color: c.text, font: { size: 10 }, stepSize: 120, callback: v => minToLabel(v) },
+                grid: { color: c.grid },
+            };
+            const tooltipTitle = items => (items.length ? minToLabel(items[0].parsed.x) : '');
+            const unit = '°C';
+
+            // ---- chart 1: indoor vs outdoor (API) vs outdoor (sensor) + crossing markers ----
+            const ptRadius = isRaw ? 0 : 3;
+            const datasets = [
+                { label: t('xIndoor'), data: indoorD, borderColor: '#f97316', backgroundColor: '#f97316', tension: 0.25, pointRadius: ptRadius, pointHoverRadius: 4, borderWidth: 2 },
+                { label: t('xOutApi'), data: apiD, borderColor: '#38bdf8', backgroundColor: '#38bdf8', tension: 0.25, pointRadius: ptRadius, pointHoverRadius: 4, borderWidth: 2 },
+                { label: t('xOutSensor'), data: sensorD, borderColor: '#34d399', backgroundColor: '#34d399', tension: 0.25, pointRadius: ptRadius, pointHoverRadius: 4, borderWidth: 2 },
+            ];
+            if (crApi.length) datasets.push({ label: t('xCrossApi'), data: crApi, showLine: false, pointStyle: 'triangle', pointRadius: 8, pointHoverRadius: 10, borderWidth: 2, borderColor: '#38bdf8', backgroundColor: dark ? '#0f172a' : '#ffffff' });
+            if (crSensor.length) datasets.push({ label: t('xCrossSensor'), data: crSensor, showLine: false, pointStyle: 'rectRot', pointRadius: 8, pointHoverRadius: 10, borderWidth: 2, borderColor: '#34d399', backgroundColor: dark ? '#0f172a' : '#ffffff' });
 
             if (crossoverChart) crossoverChart.destroy();
             crossoverChart = new Chart(document.getElementById('crossoverChart'), {
                 type: 'line',
-                data: {
-                    labels,
-                    datasets: [
-                        {
-                            label: `Indoor ${unitLabel}`,
-                            data: indoorSeries,
-                            borderColor: '#f97316',
-                            backgroundColor: 'rgba(249, 115, 22, 0.14)',
-                            tension: 0.3,
-                            pointRadius: 2.5,
-                        },
-                        {
-                            label: `Outdoor ${unitLabel}`,
-                            data: outdoorSeries,
-                            borderColor: '#38bdf8',
-                            backgroundColor: 'rgba(56, 189, 248, 0.14)',
-                            tension: 0.3,
-                            pointRadius: 2.5,
-                        },
-                    ],
-                },
+                data: { datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
+                    parsing: false,
+                    interaction: { mode: 'nearest', axis: 'x', intersect: false },
                     plugins: {
-                        legend: { labels: { color: c.text, font: { size: 11 } } },
-                        title: { display: true, color: c.text, text: `Indoor vs. Outdoor ${unitLabel}` },
+                        legend: { labels: { color: c.text, font: { size: 11 }, usePointStyle: true } },
+                        title: { display: true, color: c.text, text: `${crossoverMode === 'temp' ? t('metricTemp') : t('metricHi')} — ${x.date}` },
+                        tooltip: {
+                            callbacks: {
+                                title: tooltipTitle,
+                                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} ${unit}`,
+                            },
+                        },
                     },
                     scales: {
-                        x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+                        x: timeScale,
                         y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
                     },
                 },
             });
 
+            // ---- chart 2: delta (> 0 means outdoor cooler) ----
+            const zeroColor = dark ? 'rgba(226, 232, 240, 0.6)' : 'rgba(15, 23, 42, 0.55)';
+            const dDatasets = [
+                {
+                    label: t('xDeltaApi'), data: dApi, borderColor: '#38bdf8', borderWidth: 2, pointRadius: ptRadius, tension: 0.2,
+                    fill: { target: 'origin', above: 'rgba(16, 185, 129, 0.22)', below: 'rgba(239, 68, 68, 0.22)' },
+                },
+                { label: t('xDeltaSensor'), data: dSensor, borderColor: '#34d399', borderDash: [6, 4], borderWidth: 2, pointRadius: ptRadius, tension: 0.2, fill: false },
+            ];
+            if (crApi.length) dDatasets.push({ label: t('xCrossApi'), data: (cr.api || []).map(k => ({ x: k.minute, y: 0 })), showLine: false, pointStyle: 'triangle', pointRadius: 8, borderWidth: 2, borderColor: '#38bdf8', backgroundColor: dark ? '#0f172a' : '#ffffff' });
+            if (crSensor.length) dDatasets.push({ label: t('xCrossSensor'), data: (cr.sensor || []).map(k => ({ x: k.minute, y: 0 })), showLine: false, pointStyle: 'rectRot', pointRadius: 8, borderWidth: 2, borderColor: '#34d399', backgroundColor: dark ? '#0f172a' : '#ffffff' });
+
             if (deltaChart) deltaChart.destroy();
             deltaChart = new Chart(document.getElementById('deltaChart'), {
-                type: 'bar',
-                data: {
-                    labels,
-                    datasets: [
-                        {
-                            label: 'Δ = Indoor − Outdoor (°C)',
-                            data: deltaSeries,
-                            backgroundColor: deltaSeries.map(v =>
-                                v !== null && v > 0 ? 'rgba(16, 185, 129, 0.78)' : 'rgba(239, 68, 68, 0.78)'
-                            ),
-                        },
-                    ],
-                },
+                type: 'line',
+                data: { datasets: dDatasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    parsing: false,
+                    interaction: { mode: 'nearest', axis: 'x', intersect: false },
                     plugins: {
-                        legend: { labels: { color: c.text, font: { size: 11 } } },
-                        title: { display: true, color: c.text, text: 'Crossover Margin (> 0: Outdoor Cooler)' },
+                        legend: { labels: { color: c.text, font: { size: 11 }, usePointStyle: true } },
+                        title: { display: true, color: c.text, text: t('xDelta') },
+                        tooltip: {
+                            callbacks: {
+                                title: tooltipTitle,
+                                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} ${unit}`,
+                            },
+                        },
                     },
                     scales: {
-                        x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
-                        y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+                        x: timeScale,
+                        y: {
+                            ticks: { color: c.text, font: { size: 10 } },
+                            grid: {
+                                color: ctx => (ctx.tick && ctx.tick.value === 0) ? zeroColor : c.grid,
+                                lineWidth: ctx => (ctx.tick && ctx.tick.value === 0) ? 2 : 1,
+                            },
+                        },
                     },
                 },
             });
+
+            // ---- summary under the charts (built with DOM nodes) ----
+            const box = document.getElementById('xSummary');
+            box.textContent = '';
+            const addLine = (text, color, bold) => {
+                const p = document.createElement('p');
+                p.textContent = text;
+                if (color) p.style.color = color;
+                if (bold) p.style.fontWeight = '600';
+                box.appendChild(p);
+            };
+            [['api', t('xSrcApi'), 'var(--sky)', dApi], ['sensor', t('xSrcSensor'), 'var(--emerald)', dSensor]].forEach(([src, name, color, deltas]) => {
+                const list = cr[src] || [];
+                if (!deltas.length) {
+                    addLine(`${name}: ${src === 'sensor' ? t('xNoSensor') : '--'}`, color, true);
+                } else if (!list.length) {
+                    const mean = deltas.reduce((a, d) => a + d.y, 0) / deltas.length;
+                    addLine(`${name}: ${t('xNoCross')} — ${mean > 0 ? t('xStayCool') : t('xStayWarm')}`, color, true);
+                } else {
+                    const parts = list.map(k => `${k.direction === 'outdoor_cooler' ? t('xCoolerAt') : t('xWarmerAt')} ${k.label}`);
+                    addLine(`${name}: ${parts.join(' · ')}`, color, true);
+                }
+            });
+            const bias = x.stats && x.stats.api_vs_sensor;
+            if (bias && bias.pairs) {
+                addLine(`${t('xBias')}: ${t('xBiasMean')} ${fmtNum(bias.mean_bias_c)} °C, MAE ${fmtNum(bias.mae_c)} °C, ${bias.pairs} ${t('xBiasPairs')} (${t('xBiasNeg')})`);
+            }
         }
 
         function setCrossoverMode(mode) {
             crossoverMode = mode;
             document.getElementById('modeTempBtn').setAttribute('aria-pressed', String(mode === 'temp'));
             document.getElementById('modeHIBtn').setAttribute('aria-pressed', String(mode === 'hi'));
-            if (dashboardCache) renderSection2(dashboardCache.section2);
+            if (crossoverCache) renderCrossover(crossoverCache);
+        }
+
+        function setCrossoverView(view) {
+            crossoverView = view;
+            document.getElementById('xViewRawBtn').setAttribute('aria-pressed', String(view === 'raw'));
+            document.getElementById('xViewHourBtn').setAttribute('aria-pressed', String(view === 'hourly'));
+            loadCrossover();
+        }
+
+        function crossoverUrl() {
+            const q = new URLSearchParams();
+            const d = document.getElementById('xDate').value;
+            if (d) q.set('date', d);
+            q.set('view', crossoverView);
+            q.set('horizon', document.getElementById('xHorizon').value || '60');
+            return `${CROSSOVER_API_URL}?${q.toString()}`;
+        }
+
+        async function loadCrossover() {
+            try {
+                crossoverCache = await fetchJson(crossoverUrl());
+                renderCrossover(crossoverCache);
+            } catch (err) {
+                const noticeEl = document.getElementById('xNotice');
+                noticeEl.textContent = `${t('xErr')} (${err.message})`;
+                noticeEl.classList.remove('hidden');
+            }
         }
 
         function refreshAllCharts() {
-            if (dashboardCache) {
-                renderSection1(dashboardCache.section1);
-                renderSection2(dashboardCache.section2);
-            }
+            if (dashboardCache) renderSection1(dashboardCache.section1);
+            if (crossoverCache) renderCrossover(crossoverCache);
             if (hourlyCache) renderHourly(hourlyCache);
         }
 
@@ -1852,18 +2098,20 @@
             const navBadge = document.getElementById('navGraphBadge');
             if (badge) badge.textContent = 'Syncing...';
 
-            // independent requests: one failing must not blank the other
-            const [dash, hourly] = await Promise.allSettled([
+            // independent requests: one failing must not blank the others
+            const [dash, hourly, cross] = await Promise.allSettled([
                 fetchJson(DASHBOARD_API_URL),
                 fetchJson(hourlyCache ? `${HOURLY_API_URL}?date=${encodeURIComponent(hourlyCache.date)}` : HOURLY_API_URL),
+                fetchJson(crossoverUrl()),
             ]);
 
             if (dash.status === 'fulfilled') dashboardCache = dash.value;
             if (hourly.status === 'fulfilled') hourlyCache = hourly.value;
+            if (cross.status === 'fulfilled') crossoverCache = cross.value;
             refreshAllCharts();
 
-            const okCount = [dash, hourly].filter(r => r.status === 'fulfilled').length;
-            if (badge) badge.textContent = okCount === 2 ? 'Live Synced' : okCount === 1 ? 'Partially Synced' : 'Backend Offline';
+            const okCount = [dash, hourly, cross].filter(r => r.status === 'fulfilled').length;
+            if (badge) badge.textContent = okCount === 3 ? 'Live Synced' : okCount > 0 ? 'Partially Synced' : 'Backend Offline';
             if (navBadge && okCount > 0) navBadge.textContent = t('ready');
         }
 
