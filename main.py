@@ -2,6 +2,7 @@ import os
 import re
 import math
 import time
+import bisect
 import statistics
 from datetime import datetime, date, timedelta, timezone
 from typing import Any, Dict, List, Optional
@@ -11,7 +12,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="Smart Thermal Hostel API", version="4.2.0")
+app = FastAPI(title="Smart Thermal Hostel API", version="4.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -804,6 +805,266 @@ def _build_crossover_series(
 
 
 # ----------------------------------------------------------------------------
+# Thermal crossover for one day (Section 2)
+#   indoor          : historical forecast_logs (prediction at the chosen horizon)
+#   outdoor "API"   : outdoor_temp_c stored in the same forecast_logs entries
+#   outdoor "sensor": real outdoor sensor readings from outdoor_logs
+# ----------------------------------------------------------------------------
+CROSSOVER_HORIZONS = (60, 120, 180)
+SENSOR_PAIR_TOLERANCE_S = 180  # a sensor reading counts as "same time" within 3 minutes
+
+
+def _minute_of_day(dt: datetime) -> float:
+    return dt.hour * 60 + dt.minute + dt.second / 60.0
+
+
+def _minute_label(minute: float) -> str:
+    total = int(round(minute))
+    return f"{(total // 60) % 24:02d}:{total % 60:02d}"
+
+
+def _mean_or_none(values: list) -> Optional[float]:
+    return statistics.mean(values) if values else None
+
+
+CROSSING_DEADBAND = 0.1  # degC: gaps smaller than this are treated as "equal" (sensor noise)
+
+
+def find_crossings(samples: list, max_gap_min: float, deadband: float = CROSSING_DEADBAND) -> list:
+    """
+    samples: chronological (minute, indoor_value, outdoor_value); delta = indoor - outdoor.
+    A crossing is where delta changes sign; its exact time/value are linearly interpolated.
+      delta turns > 0 -> outdoor became cooler than indoor
+      delta turns < 0 -> outdoor became warmer than indoor
+    Samples with |delta| < deadband are ignored so noise around 0 does not create
+    false crossings. Points further apart than max_gap_min (missing data) are not joined.
+    """
+    found: list = []
+    prev = None  # last confident sample: (minute, indoor, delta)
+    for minute, indoor_v, outdoor_v in samples:
+        if indoor_v is None or outdoor_v is None:
+            prev = None
+            continue
+        delta = indoor_v - outdoor_v
+        if abs(delta) < deadband:
+            continue
+        if prev is not None:
+            p_min, p_in, p_delta = prev
+            if (minute - p_min) <= max_gap_min and (p_delta > 0) != (delta > 0):
+                frac = (0.0 - p_delta) / (delta - p_delta)
+                c_min = p_min + frac * (minute - p_min)
+                found.append({
+                    "minute": round(c_min, 2),
+                    "label": _minute_label(c_min),
+                    "value": round(p_in + frac * (indoor_v - p_in), 2),
+                    "direction": "outdoor_cooler" if delta > 0 else "outdoor_warmer",
+                })
+        prev = (minute, indoor_v, delta)
+    return found
+
+
+def build_crossover_day_payload(day: Optional[str] = None, view: str = "raw", horizon: int = 60) -> Dict[str, Any]:
+    errors: List[str] = []
+    available: List[str] = []
+    try:
+        available = list_forecast_dates()
+    except requests.RequestException as exc:
+        errors.append(f"forecast_logs dates: {exc}")
+
+    day = valid_date(day) or (available[-1] if available else now_local().strftime("%Y-%m-%d"))
+    view = "hourly" if view == "hourly" else "raw"
+    horizon = horizon if horizon in CROSSOVER_HORIZONS else 60
+    base = datetime.strptime(day, "%Y-%m-%d")
+
+    # ---- forecast_logs: one prediction per entry at the chosen horizon -----------
+    preds: Dict[datetime, Dict[str, Any]] = {}
+    model: Dict[str, Any] = {}
+    try:
+        bucket = firebase_get(f"/forecast_logs/{day}.json")
+    except requests.RequestException as exc:
+        bucket = None
+        errors.append(f"forecast_logs/{day}: {exc}")
+    if isinstance(bucket, dict):
+        for time_key in sorted(bucket.keys()):
+            entry = bucket[time_key]
+            if not isinstance(entry, dict):
+                continue
+            if isinstance(entry.get("model"), dict):
+                model = entry["model"]
+            gen = parse_iso_local(entry.get("generated_at"))
+            for h in entry.get("horizons") or []:
+                if not isinstance(h, dict):
+                    continue
+                h_min = safe_float(h.get("horizon_min"))
+                if h_min is None or int(h_min) != horizon:
+                    continue
+                t_dt = parse_iso_local(h.get("time"))
+                if t_dt is None and gen is not None:
+                    t_dt = gen + timedelta(minutes=h_min)
+                if t_dt is None or t_dt.strftime("%Y-%m-%d") != day:
+                    continue
+                in_t = safe_float(h.get("indoor_temp_c"))
+                out_t = safe_float(h.get("outdoor_temp_c"))
+                if in_t is None and out_t is None:
+                    continue
+                preds[t_dt] = {  # later entries overwrite earlier ones for the same target time
+                    "in_t": in_t,
+                    "in_rh": safe_float(h.get("indoor_humidity_pct")),
+                    "out_t": out_t,
+                }
+
+    # ---- outdoor_logs: real outdoor sensor ----------------------------------------
+    sensor: List[tuple] = []  # (datetime, temp, rh, hi)
+    try:
+        sensor_bucket = firebase_get(f"/outdoor_logs/{day}.json")
+    except requests.RequestException as exc:
+        sensor_bucket = None
+        errors.append(f"outdoor_logs/{day}: {exc}")
+    if isinstance(sensor_bucket, dict):
+        for time_key, rec in sensor_bucket.items():
+            if not isinstance(rec, dict):
+                continue
+            try:
+                s_dt = datetime.strptime(f"{day} {time_key}", "%Y-%m-%d %H:%M:%S")
+            except ValueError:
+                s_dt = parse_record_datetime(rec, f"/{day}/{time_key}")
+            if s_dt is None:
+                continue
+            m = extract_metrics(rec, "outdoor")
+            if m["temperature_c"] is None and m["humidity_pct"] is None:
+                continue
+            sensor.append((s_dt, m["temperature_c"], m["humidity_pct"], m["heat_index_c"]))
+        sensor.sort(key=lambda x: x[0])
+    sensor_secs = [(x[0] - base).total_seconds() for x in sensor]
+
+    def nearest_sensor(dt: datetime) -> Optional[tuple]:
+        if not sensor:
+            return None
+        target = (dt - base).total_seconds()
+        i = bisect.bisect_left(sensor_secs, target)
+        best = None
+        for j in (i - 1, i):
+            if 0 <= j < len(sensor):
+                gap = abs(sensor_secs[j] - target)
+                if gap <= SENSOR_PAIR_TOLERANCE_S and (best is None or gap < best[0]):
+                    best = (gap, sensor[j])
+        return best[1] if best else None
+
+    # ---- Open-Meteo Historical humidity (needed for the API outdoor heat index) ----
+    archive_rh: Dict[str, float] = {}
+    try:
+        archive = fetch_archive_day(day)
+        archive_rh = {k: p["humidity_pct"] for k, p in archive["points"].items() if p.get("humidity_pct") is not None}
+    except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
+        errors.append(f"open-meteo-historical: {exc}")
+
+    def mk(temp: Optional[float], hi: Optional[float]) -> Optional[Dict[str, Any]]:
+        if temp is None:
+            return None
+        return {"temp": round(temp, 2), "hi": round(hi, 2) if hi is not None else None}
+
+    # ---- build the paired series ------------------------------------------------
+    points: List[Dict[str, Any]] = []
+    sensor_raw: List[Dict[str, Any]] = []
+
+    if view == "raw":
+        for t_dt in sorted(preds):
+            p = preds[t_dt]
+            ns = nearest_sensor(t_dt)
+            rh_api = archive_rh.get(hour_key(t_dt))
+            if rh_api is None and ns is not None:
+                rh_api = ns[2]
+            points.append({
+                "minute": round(_minute_of_day(t_dt), 2),
+                "label": t_dt.strftime("%H:%M"),
+                "indoor": mk(p["in_t"], calculate_heat_index_c(p["in_t"], p["in_rh"])),
+                "api": mk(p["out_t"], calculate_heat_index_c(p["out_t"], rh_api)),
+                "sensor": mk(ns[1], ns[3]) if ns is not None else None,
+            })
+        for s_dt, s_t, s_rh, s_hi in sensor:
+            if s_t is not None:
+                sensor_raw.append({
+                    "minute": round(_minute_of_day(s_dt), 2),
+                    "label": s_dt.strftime("%H:%M"),
+                    "temp": s_t,
+                    "hi": s_hi,
+                })
+    else:
+        by_hour: Dict[int, Dict[str, list]] = {}
+        def slot(hr: int) -> Dict[str, list]:
+            return by_hour.setdefault(hr, {"in_t": [], "in_rh": [], "out_t": [], "s_t": [], "s_rh": []})
+        for t_dt, p in preds.items():
+            b = slot(t_dt.hour)
+            for key, val in (("in_t", p["in_t"]), ("in_rh", p["in_rh"]), ("out_t", p["out_t"])):
+                if val is not None:
+                    b[key].append(val)
+        for s_dt, s_t, s_rh, _hi in sensor:
+            b = slot(s_dt.hour)
+            if s_t is not None:
+                b["s_t"].append(s_t)
+            if s_rh is not None:
+                b["s_rh"].append(s_rh)
+        for hr in sorted(by_hour):
+            b = by_hour[hr]
+            in_t, in_rh = _mean_or_none(b["in_t"]), _mean_or_none(b["in_rh"])
+            out_t = _mean_or_none(b["out_t"])
+            s_t, s_rh = _mean_or_none(b["s_t"]), _mean_or_none(b["s_rh"])
+            rh_api = archive_rh.get(hour_key(base + timedelta(hours=hr)))
+            if rh_api is None:
+                rh_api = s_rh
+            points.append({
+                "minute": hr * 60,
+                "label": f"{hr:02d}:00",
+                "indoor": mk(in_t, calculate_heat_index_c(in_t, in_rh)),
+                "api": mk(out_t, calculate_heat_index_c(out_t, rh_api)),
+                "sensor": mk(s_t, calculate_heat_index_c(s_t, s_rh)),
+            })
+
+    # ---- crossings (for temperature and for heat index) ---------------------------
+    max_gap = 90.0 if view == "raw" else 130.0
+    crossings: Dict[str, Dict[str, list]] = {}
+    for metric in ("temp", "hi"):
+        crossings[metric] = {}
+        for src in ("api", "sensor"):
+            samples = [
+                (
+                    pt["minute"],
+                    pt["indoor"][metric] if pt["indoor"] else None,
+                    pt[src][metric] if pt[src] else None,
+                )
+                for pt in points
+            ]
+            crossings[metric][src] = find_crossings(samples, max_gap)
+
+    # ---- how far is the forecast-API outdoor temperature from the real sensor? ----
+    diffs = [pt["api"]["temp"] - pt["sensor"]["temp"] for pt in points if pt["api"] and pt["sensor"]]
+    api_vs_sensor = {
+        "pairs": len(diffs),
+        "mean_bias_c": round(statistics.mean(diffs), 2) if diffs else None,
+        "mae_c": round(statistics.mean(abs(d) for d in diffs), 2) if diffs else None,
+    }
+
+    return {
+        "status": "success",
+        "date": day,
+        "view": view,
+        "horizon_min": horizon,
+        "available_dates": available,
+        "timezone": WEATHER_TIMEZONE,
+        "model": model,
+        "points": points,
+        "sensor_raw": sensor_raw,
+        "crossings": crossings,
+        "stats": {
+            "indoor_points": sum(1 for pt in points if pt["indoor"]),
+            "sensor_points": len(sensor),
+            "api_vs_sensor": api_vs_sensor,
+        },
+        "errors": errors,
+    }
+
+
+# ----------------------------------------------------------------------------
 # Legacy prediction payload (/prediction-data)
 # ----------------------------------------------------------------------------
 def build_prediction_payload() -> dict:
@@ -999,7 +1260,7 @@ def clean_history(history: List[HistoryMessage]) -> list:
 # ----------------------------------------------------------------------------
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
-    return {"service": "Smart Thermal Hostel API", "status": "ok", "version": "4.2.0"}
+    return {"service": "Smart Thermal Hostel API", "status": "ok", "version": "4.3.0"}
 
 
 @app.get("/health")
@@ -1034,8 +1295,21 @@ def get_hourly_history(date: Optional[str] = None) -> Dict[str, Any]:
         raise HTTPException(status_code=500, detail=f"Hourly history error: {exc}")
 
 
+@app.get("/api/crossover")
+def get_crossover(date: Optional[str] = None, view: str = "raw", horizon: int = 60) -> Dict[str, Any]:
+    """Section 2: indoor (forecast_logs) vs outdoor (forecast API + outdoor sensor) for one day."""
+    if date is not None and valid_date(date) is None:
+        raise HTTPException(status_code=400, detail="date must be YYYY-MM-DD")
+    if horizon not in CROSSOVER_HORIZONS:
+        raise HTTPException(status_code=400, detail="horizon must be 60, 120 or 180")
+    try:
+        return build_crossover_day_payload(date, view, horizon)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Crossover error: {exc}")
+
+
 @app.get("/api/dashboard")
-def get_dashboard(limit: int = 36) -> Dict[str, Any]:
+def get_dashboard() -> Dict[str, Any]:
     errors: List[str] = []
 
     def safe_node(key: str) -> Any:
@@ -1048,13 +1322,7 @@ def get_dashboard(limit: int = 36) -> Dict[str, Any]:
     indoor = safe_node("indoor_live")
     outdoor = safe_node("outdoor_live")
     comparison = safe_node("live_comparison")
-    try:
-        forecast_logs = get_recent_forecast_logs(days=2)
-    except requests.RequestException as exc:
-        errors.append(f"forecast_logs: {exc}")
-        forecast_logs = {}
-
-    if indoor is None and outdoor is None and not forecast_logs:
+    if indoor is None and outdoor is None:
         raise HTTPException(status_code=502, detail="Firebase fetch error: " + " | ".join(errors))
 
     indoor = indoor if isinstance(indoor, dict) else {}
@@ -1104,28 +1372,7 @@ def get_dashboard(limit: int = 36) -> Dict[str, Any]:
         },
     }
 
-    # Per-hour humidity from the Open-Meteo Historical API makes the outdoor Heat Index in
-    # Section 2 accurate for the logged days (falls back to live humidity where it is missing).
-    rh_lookup: Dict[str, float] = {}
-    for day_key in sorted(forecast_logs.keys())[-2:]:
-        if valid_date(day_key) is None:
-            continue
-        try:
-            for k, p in fetch_archive_day(day_key)["points"].items():
-                if p.get("humidity_pct") is not None:
-                    rh_lookup[k] = p["humidity_pct"]
-        except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
-            errors.append(f"open-meteo-historical {day_key}: {exc}")
-
-    section2 = _build_crossover_series(
-        forecast_live={},
-        forecast_logs=forecast_logs,
-        outdoor_live=outdoor,
-        limit=max(6, min(limit, 120)),
-        outdoor_rh_lookup=rh_lookup,
-    )
-
-    return {"section1": section1, "section2": section2, "errors": errors}
+    return {"section1": section1, "errors": errors}
 
 
 @app.post("/chat")
