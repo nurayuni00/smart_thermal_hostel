@@ -1423,14 +1423,22 @@ def build_live_forecast_payload():
         entry = None
         errors.append(f"forecast_live: {exc}")
     if not isinstance(entry, dict) or not entry:
-        return {"available": False, "reason": "No forecast_live record. Check that the forecasting service writes fresh predictions.", "errors": errors, "points": []}
+        return {"available": False, "status": "missing", "reason": "No forecast_live record. Check that the forecasting service writes fresh predictions.", "errors": errors, "points": []}
+    # A failed model run is not an outdated successful prediction.
+    if str(entry.get("status", "")).lower() in ("error", "failed", "failure"):
+        return {
+            "available": False, "status": "error", "reason": "The forecasting service reported an error.",
+            "warnings": entry.get("warnings") if isinstance(entry.get("warnings"), list) else [],
+            "generated_at": entry.get("generated_at"), "model": entry.get("model") or {},
+            "points": [], "errors": errors,
+        }
     generated = parse_iso_local(entry.get("generated_at"))
     now = now_local()
     if generated is None:
-        return {"available": False, "reason": "Forecast generation timestamp is missing or invalid.", "errors": errors, "points": []}
+        return {"available": False, "status": "invalid", "reason": "Forecast generation timestamp is missing or invalid.", "errors": errors, "points": []}
     age_min = (now - generated).total_seconds() / 60
     if age_min < -5 or age_min > MAX_FORECAST_AGE_MIN:
-        return {"available": False, "reason": f"Latest forecast is stale or future-dated ({round(age_min)} minutes from current time).", "generated_at": generated.isoformat(), "age_minutes": round(age_min), "errors": errors, "points": []}
+        return {"available": False, "status": "stale", "reason": f"Latest forecast is stale or future-dated ({round(age_min)} minutes from current time).", "generated_at": generated.isoformat(), "age_minutes": round(age_min), "errors": errors, "points": []}
     points = []
     for h in entry.get("horizons") or []:
         if not isinstance(h, dict):
@@ -1452,7 +1460,7 @@ def build_live_forecast_payload():
         })
     points.sort(key=lambda x: x["time"])
     valid = any(p["indoor"]["temperature_c"] is not None for p in points)
-    return {"available": valid, "reason": None if valid else "No valid future indoor horizons in forecast_live.",
+    return {"available": valid, "status": "ready" if valid else "invalid", "reason": None if valid else "No valid future indoor horizons in forecast_live.",
             "generated_at": generated.isoformat(), "age_minutes": round(age_min, 1),
             "model": entry.get("model") or {}, "points": points, "errors": errors,
             "outdoor_note": "Outdoor forecasts are values saved with each forecast horizon; missing values are not filled using historical weather."}
