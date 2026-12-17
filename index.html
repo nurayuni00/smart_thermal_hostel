@@ -452,7 +452,21 @@
                         </div>
                     </div>
 
-                    <!-- HOURLY FUTURE PREDICTION: indoor = forecast_logs, outdoor = Open-Meteo -->
+                                          <!-- LIVE SHORT-TERM FORECAST: never substitutes archived predictions -->
+                      <div class="bg-card border bd rounded-xl p-4 space-y-3">
+                          <div class="flex flex-wrap justify-between gap-2 items-center">
+                              <div><h4 class="text-sm font-semibold txt">Live Short-Term Forecast (+1h / +2h / +3h)</h4>
+                              <p class="text-xs muted">Indoor: saved model predictions · Outdoor: weather forecast values saved with the same horizons</p></div>
+                              <span id="liveForecastBadge" class="tone-amber tone-chip rounded-lg px-3 py-1 text-xs">Checking forecast...</span>
+                          </div>
+                          <p id="liveForecastMeta" class="text-xs faint" aria-live="polite">Waiting for latest forecast...</p>
+                          <div class="h-64"><canvas id="liveForecastChart" aria-label="Current short-term indoor and outdoor temperature forecasts"></canvas></div>
+                          <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="border-b bd"><th class="py-2">Target (MYT)</th><th>Horizon</th><th>Indoor °C</th><th>Outdoor °C</th><th>Indoor RH %</th><th>Outdoor RH %</th></tr></thead><tbody id="liveForecastBody"></tbody></table></div>
+                      </div>
+                      <details id="historyArchive" class="bg-card border bd rounded-xl p-4">
+                        <summary class="cursor-pointer text-sm font-semibold txt">Historical Forecast Archive (previously generated predictions)</summary>
+                        <p class="text-xs muted mt-2 mb-3">Archived predictions are for reviewing past forecast runs, not today's future forecast. Only dates containing stored logs are selectable.</p>
+<!-- HOURLY FUTURE PREDICTION: indoor = forecast_logs, outdoor = Open-Meteo -->
                     <div id="hourlyPanel" class="bg-card border bd rounded-xl p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div>
@@ -499,6 +513,7 @@
                             </table>
                         </div>
                     </div>
+                    </details>
                 </section>
 
                 <!-- REFINED SECTION 2: THERMAL CROSSOVER ANALYTICS -->
@@ -612,6 +627,7 @@
         const DASHBOARD_API_URL = `${BASE_URL}/api/dashboard`;
         const CROSSOVER_API_URL = `${BASE_URL}/api/crossover`;
         const HOURLY_API_URL = `${BASE_URL}/api/hourly-history`;
+        const LIVE_FORECAST_API_URL = `${BASE_URL}/api/live-forecast`;
 
         const I18N = {
             en: {
@@ -660,7 +676,7 @@
                 s1Desc: 'Indoor vs. outdoor live telemetry, Rothfusz Heat Index, and ventilation margin.',
                 s1VentTitle: 'Ventilation & ΔHI',
                 metricHum: 'Humidity (%)',
-                hourlyTitle: 'Hourly Prediction (Historical)',
+                hourlyTitle: 'Historical Hourly Forecast Archive',
                 hourlyIndoorGroup: 'Indoor (historical forecast_logs)',
                 hourlyOutdoorGroup: 'Outdoor (Open-Meteo Historical)',
                 hourlyDate: 'Date',
@@ -769,7 +785,7 @@
                 s1Desc: 'Telemetri langsung dalaman vs luaran, Indeks Haba Rothfusz & margin pengudaraan.',
                 s1VentTitle: 'Pengudaraan & ΔHI',
                 metricHum: 'Kelembapan (%)',
-                hourlyTitle: 'Ramalan Setiap Jam (Sejarah)',
+                hourlyTitle: 'Arkib Ramalan Setiap Jam',
                 hourlyIndoorGroup: 'Dalaman (forecast_logs sejarah)',
                 hourlyOutdoorGroup: 'Luaran (Open-Meteo Sejarah)',
                 hourlyDate: 'Tarikh',
@@ -1683,7 +1699,9 @@
         /* =========================================================
            REFINED SECTION 1 & SECTION 2 (THERMAL CROSSOVER)
            ========================================================= */
-        let dashboardCache = null;
+                  let liveForecastCache = null;
+          let liveForecastChart = null;
+          let dashboardCache = null;
         let crossoverMode = 'temp';
         let crossoverChart = null;
         let deltaChart = null;
@@ -2118,8 +2136,46 @@
             }
         }
 
-        function refreshAllCharts() {
-            if (dashboardCache) renderSection1(dashboardCache.section1);
+        
+          function renderLiveForecast(f) {
+              liveForecastCache = f;
+              const badge = document.getElementById('liveForecastBadge');
+              const meta = document.getElementById('liveForecastMeta');
+              const body = document.getElementById('liveForecastBody');
+              body.replaceChildren();
+              if (liveForecastChart) { liveForecastChart.destroy(); liveForecastChart = null; }
+              const points = Array.isArray(f?.points) ? f.points : [];
+              const available = Boolean(f?.available);
+              badge.textContent = available ? 'Forecast available' : 'Forecast unavailable / outdated';
+              meta.textContent = available
+                  ? `Generated: ${f.generated_at.replace('T', ' ')} MYT · Age: ${f.age_minutes} min · Source: Firebase forecast_live. Forecast values, not observations.`
+                  : (f?.reason || 'Unable to load current forecast.');
+              if (!available) return;
+              const fmt = v => v == null || !Number.isFinite(Number(v)) ? '--' : Number(v).toFixed(2);
+              for (const p of points) {
+                  const row = document.createElement('tr'); row.className = 'border-b bd';
+                  const values = [p.time.replace('T',' ').slice(0,16), `+${p.horizon_min / 60}h`, fmt(p.indoor?.temperature_c), fmt(p.outdoor?.temperature_c), fmt(p.indoor?.humidity_pct), fmt(p.outdoor?.humidity_pct)];
+                  values.forEach(v => { const td = document.createElement('td'); td.className = 'py-2 pr-3'; td.textContent = v; row.appendChild(td); });
+                  body.appendChild(row);
+              }
+              const colors = chartColors();
+              liveForecastChart = new Chart(document.getElementById('liveForecastChart'), {
+                  type: 'line',
+                  data: { labels: points.map(p => p.time.slice(11,16)), datasets: [
+                      {label: 'Indoor model forecast (°C)', data: points.map(p => p.indoor?.temperature_c ?? null), borderColor:'#f97316', backgroundColor:'#f97316', borderWidth:3, pointRadius:5, tension:0.1},
+                      {label: 'Outdoor weather forecast (°C)', data: points.map(p => p.outdoor?.temperature_c ?? null), borderColor:'#38bdf8', backgroundColor:'#38bdf8', borderDash:[6,4], borderWidth:3, pointRadius:5, tension:0.1}
+                  ]},
+                  options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:colors.text}}}, scales:{x:{ticks:{color:colors.text},grid:{color:colors.grid}},y:{title:{display:true,text:'°C',color:colors.text},ticks:{color:colors.text},grid:{color:colors.grid}}}}
+              });
+          }
+          async function loadLiveForecast() {
+              try { renderLiveForecast(await fetchJson(LIVE_FORECAST_API_URL)); }
+              catch(e) { renderLiveForecast({available:false,reason:`Current forecast could not be loaded: ${e.message}`,points:[]}); }
+          }
+
+function refreshAllCharts() {
+                          if (dashboardCache) renderSection1(dashboardCache.section1);
+              if (liveForecastCache) renderLiveForecast(liveForecastCache);
             if (crossoverCache) renderCrossover(crossoverCache);
             if (hourlyCache) renderHourly(hourlyCache);
         }
@@ -2141,24 +2197,27 @@
             const cSeq = ++crossoverSeq;
 
             // independent requests: one failing must not blank the others
-            const [dash, hourly, cross] = await Promise.allSettled([
+                          const [dash, hourly, cross, liveForecast] = await Promise.allSettled([
                 fetchJson(DASHBOARD_API_URL),
                 fetchJson(hourlyCache ? `${HOURLY_API_URL}?date=${encodeURIComponent(hourlyCache.date)}` : HOURLY_API_URL),
                 fetchJson(crossoverUrl()),
+                fetchJson(LIVE_FORECAST_API_URL),
             ]);
 
-            if (dash.status === 'fulfilled') dashboardCache = dash.value;
+                          if (dash.status === 'fulfilled') dashboardCache = dash.value;
+              if (liveForecast.status === 'fulfilled') renderLiveForecast(liveForecast.value);
+              else renderLiveForecast({available:false,reason:'Current forecast endpoint unavailable.',points:[]});
             if (hourly.status === 'fulfilled' && hSeq === hourlySeq) hourlyCache = hourly.value;
             if (cross.status === 'fulfilled' && cSeq === crossoverSeq) crossoverCache = cross.value;
             refreshAllCharts();
 
-            const results = [dash, hourly, cross];
+                          const results = [dash, hourly, cross, liveForecast];
             const okCount = results.filter(r => r.status === 'fulfilled').length;
             const hasWarnings = results.some(r => r.status === 'fulfilled' && r.value && Array.isArray(r.value.errors) && r.value.errors.length);
             if (badge) {
                 badge.textContent = okCount === 0 ? 'Backend Offline'
-                    : (okCount < 3 || hasWarnings) ? 'Partially Synced'
-                    : 'Live Synced';
+                    : (okCount < 4 || hasWarnings) ? 'Partially Synced'
+                    : 'Data loaded';
             }
             if (navBadge && okCount > 0) navBadge.textContent = t('ready');
         }
