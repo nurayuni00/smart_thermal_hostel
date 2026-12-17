@@ -1409,6 +1409,58 @@ def chat_with_advisor(data: ChatRequest):
         raise HTTPException(status_code=503, detail=str(exc))
 
 
+
+# Current forecast is read from the forecasting service's Firebase output.
+# No historical log or live reading is converted into a fabricated forecast.
+FIREBASE_NODES["forecast_live"] = "/forecast_live.json"
+MAX_FORECAST_AGE_MIN = int(os.getenv("MAX_FORECAST_AGE_MIN", "90"))
+
+def build_live_forecast_payload():
+    errors = []
+    try:
+        entry = firebase_get(FIREBASE_NODES["forecast_live"])
+    except requests.RequestException as exc:
+        entry = None
+        errors.append(f"forecast_live: {exc}")
+    if not isinstance(entry, dict) or not entry:
+        return {"available": False, "reason": "No forecast_live record. Check that the forecasting service writes fresh predictions.", "errors": errors, "points": []}
+    generated = parse_iso_local(entry.get("generated_at"))
+    now = now_local()
+    if generated is None:
+        return {"available": False, "reason": "Forecast generation timestamp is missing or invalid.", "errors": errors, "points": []}
+    age_min = (now - generated).total_seconds() / 60
+    if age_min < -5 or age_min > MAX_FORECAST_AGE_MIN:
+        return {"available": False, "reason": f"Latest forecast is stale or future-dated ({round(age_min)} minutes from current time).", "generated_at": generated.isoformat(), "age_minutes": round(age_min), "errors": errors, "points": []}
+    points = []
+    for h in entry.get("horizons") or []:
+        if not isinstance(h, dict):
+            continue
+        horizon = safe_float(h.get("horizon_min"))
+        if horizon is None or int(horizon) not in (60, 120, 180):
+            continue
+        target = parse_iso_local(h.get("time")) or generated + timedelta(minutes=horizon)
+        if target <= now - timedelta(minutes=5):
+            continue
+        indoor_t = safe_float(h.get("indoor_temp_c"))
+        indoor_rh = safe_float(h.get("indoor_humidity_pct"))
+        outdoor_t = safe_float(h.get("outdoor_temp_c"))
+        outdoor_rh = safe_float(h.get("outdoor_humidity_pct"))
+        points.append({
+            "horizon_min": int(horizon), "time": target.isoformat(),
+            "indoor": {"temperature_c": indoor_t, "humidity_pct": indoor_rh, "heat_index_c": calculate_heat_index_c(indoor_t, indoor_rh)},
+            "outdoor": {"temperature_c": outdoor_t, "humidity_pct": outdoor_rh, "heat_index_c": calculate_heat_index_c(outdoor_t, outdoor_rh)},
+        })
+    points.sort(key=lambda x: x["time"])
+    valid = any(p["indoor"]["temperature_c"] is not None for p in points)
+    return {"available": valid, "reason": None if valid else "No valid future indoor horizons in forecast_live.",
+            "generated_at": generated.isoformat(), "age_minutes": round(age_min, 1),
+            "model": entry.get("model") or {}, "points": points, "errors": errors,
+            "outdoor_note": "Outdoor forecasts are values saved with each forecast horizon; missing values are not filled using historical weather."}
+
+@app.get("/api/live-forecast")
+def get_live_forecast():
+    return build_live_forecast_payload()
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
