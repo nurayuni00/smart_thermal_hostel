@@ -460,7 +460,8 @@
                               <span id="liveForecastBadge" class="tone-amber tone-chip rounded-lg px-3 py-1 text-xs">Checking forecast...</span>
                           </div>
                           <p id="liveForecastMeta" class="text-xs faint" aria-live="polite">Waiting for latest forecast...</p>
-                          <div class="h-64"><canvas id="liveForecastChart" aria-label="Current short-term indoor and outdoor temperature forecasts"></canvas></div>
+                          <div id="liveForecastEmpty" class="hidden rounded-xl border bd p-5 my-3 text-sm" role="status"></div>
+                          <div id="liveForecastPlot" class="h-64"><canvas id="liveForecastChart" aria-label="Current short-term indoor and outdoor temperature forecasts"></canvas></div>
                           <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="border-b bd"><th class="py-2">Target (MYT)</th><th>Horizon</th><th>Indoor °C</th><th>Outdoor °C</th><th>Indoor RH %</th><th>Outdoor RH %</th></tr></thead><tbody id="liveForecastBody"></tbody></table></div>
                       </div>
                       <details id="historyArchive" class="bg-card border bd rounded-xl p-4">
@@ -2146,7 +2147,26 @@
               if (liveForecastChart) { liveForecastChart.destroy(); liveForecastChart = null; }
               const points = Array.isArray(f?.points) ? f.points : [];
               const available = Boolean(f?.available);
-              badge.textContent = available ? 'Forecast available' : 'Forecast unavailable / outdated';
+              const status = f?.status || (available ? 'ready' : 'unavailable');
+              const empty = document.getElementById('liveForecastEmpty');
+              const plot = document.getElementById('liveForecastPlot');
+              const warning = Array.isArray(f?.warnings) ? f.warnings.join(' ') : '';
+              const generated = f?.generated_at ? String(f.generated_at).replace('T', ' ').slice(0, 19) + ' MYT' : 'Unknown';
+              empty.classList.toggle('hidden', available);
+              plot.classList.toggle('hidden', !available);
+              if (!available) {
+                  const message = status === 'error' ? 'AI forecast failed' :
+                                  status === 'stale' ? 'AI forecast outdated' : 'No current AI forecast';
+                  empty.replaceChildren();
+                  const heading = document.createElement('strong');
+                  heading.textContent = message;
+                  const detail = document.createElement('p');
+                  detail.className = 'mt-2 muted';
+                  detail.textContent = [f?.reason, warning, 'Last forecast attempt: ' + generated,
+                    'Live environmental monitoring remains available. Refreshing only checks for newly saved forecasts.'].filter(Boolean).join(' ');
+                  empty.append(heading, detail);
+              }
+              badge.textContent = available ? 'Forecast ready' : status === 'error' ? 'Forecast error' : status === 'stale' ? 'Forecast outdated' : 'Forecast unavailable';
               meta.textContent = available
                   ? `Generated: ${f.generated_at.replace('T', ' ')} MYT · Age: ${f.age_minutes} min · Source: Firebase forecast_live. Forecast values, not observations.`
                   : (f?.reason || 'Unable to load current forecast.');
