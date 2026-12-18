@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Thermal Hostel - Web Dashboard</title>
+    <title>Smart Thermal Hostel</title>
     <script>
         (function () {
             var pref = 'auto';
@@ -29,7 +29,6 @@
             --accent: #4f46e5;
             --accent-text: #4338ca;
             --scroll-thumb: #cbd5e1;
-
             --sky: #0369a1;
             --emerald: #047857;
             --amber: #b45309;
@@ -49,7 +48,6 @@
             --accent: #6366f1;
             --accent-text: #a5b4fc;
             --scroll-thumb: #334155;
-
             --sky: #7dd3fc;
             --emerald: #6ee7b7;
             --amber: #fcd34d;
@@ -58,7 +56,7 @@
         }
 
         body { background: var(--bg); color: var(--text); }
-        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
 
@@ -186,7 +184,7 @@
         #historyChevron { transition: transform .15s ease; }
         #historyToggle[aria-expanded="false"] #historyChevron { transform: rotate(-90deg); }
 
-        button:focus-visible, a:focus-visible {
+        button:focus-visible, a:focus-visible, select:focus-visible {
             outline: 2px solid var(--accent);
             outline-offset: 2px;
         }
@@ -198,22 +196,16 @@
 </head>
 <body class="font-sans min-h-screen md:h-screen flex flex-col md:flex-row md:overflow-hidden">
 
-    <!-- LEFT SIDEBAR -->
-    <aside class="w-full md:w-[450px] bg-panel border-b md:border-b-0 md:border-r bd flex flex-col shrink-0 overflow-y-auto">
+    <aside class="w-full md:w-[420px] bg-panel border-b md:border-b-0 md:border-r bd flex flex-col shrink-0 overflow-y-auto">
         <div class="p-4 border-b bd flex items-center justify-between">
-            <div class="flex items-center space-x-3">
+            <div class="flex items-center gap-3">
                 <div class="p-2 rounded-xl border accent-txt" style="background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 35%, transparent);">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                    </svg>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                 </div>
-                <div>
-                    <h1 class="font-bold txt text-sm tracking-wide" data-i18n="appTitle">Smart Thermal Hostel</h1>
-                    <p class="text-xs accent-txt font-medium" data-i18n="appSub">Web Dashboard &amp; AI Advisor</p>
-                </div>
+                <h1 class="font-bold txt text-sm tracking-wide" data-i18n="appTitle">Smart Thermal Hostel</h1>
             </div>
             <div class="flex items-center gap-2">
-                <button onclick="newChat()" class="btn-soft p-2 rounded-lg text-xs flex items-center gap-1">
+                <button type="button" onclick="newChat()" class="btn-soft p-2 rounded-lg text-xs flex items-center gap-1">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     <span data-i18n="newChat">New</span>
                 </button>
@@ -226,15 +218,8 @@
             </div>
         </div>
 
-        <!-- LIVE DATA: SEPARATED INDOOR ROOM & OUTDOOR SECTIONS -->
         <div class="p-4 border-b bd space-y-3">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold muted uppercase tracking-wider" data-i18n="liveData">Live Environment Data</span>
-                <span class="tone-emerald tone-chip inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium">
-                    <span class="w-1.5 h-1.5 rounded-full mr-1.5 animate-pulse" style="background: var(--tone);"></span>
-                    <span data-i18n="autoSync">Auto-Sync</span>
-                </span>
-            </div>
+            <span class="block text-xs font-semibold muted uppercase tracking-wider" data-i18n="liveData">Live Conditions</span>
 
             <div class="tone-amber tone-box p-3 rounded-xl space-y-2.5 text-xs">
                 <div class="flex items-center justify-between">
@@ -244,15 +229,15 @@
                 <div class="grid grid-cols-3 gap-2">
                     <div class="bg-inset border bd p-2 rounded-lg">
                         <p class="faint text-[10px]" data-i18n="temperature">Temperature</p>
-                        <p class="tone-amber tone-txt font-bold text-sm mt-0.5" id="indoor-temp">--°C</p>
+                        <p class="tone-amber tone-txt font-bold text-sm mt-0.5" id="indoor-temp">--</p>
                     </div>
                     <div class="bg-inset border bd p-2 rounded-lg">
                         <p class="faint text-[10px]" data-i18n="humidity">Humidity</p>
-                        <p class="tone-cyan tone-txt font-bold text-sm mt-0.5" id="indoor-humidity">--%</p>
+                        <p class="tone-cyan tone-txt font-bold text-sm mt-0.5" id="indoor-humidity">--</p>
                     </div>
                     <div class="bg-inset border bd p-2 rounded-lg">
                         <p class="faint text-[10px]" data-i18n="heatIndex">Heat Index</p>
-                        <p class="tone-rose tone-txt font-bold text-sm mt-0.5" id="indoor-hi">--°C</p>
+                        <p class="tone-rose tone-txt font-bold text-sm mt-0.5" id="indoor-hi">--</p>
                     </div>
                 </div>
             </div>
@@ -265,108 +250,98 @@
                 <div class="grid grid-cols-3 gap-2">
                     <div class="bg-inset border bd p-2 rounded-lg">
                         <p class="faint text-[10px]" data-i18n="temperature">Temperature</p>
-                        <p class="tone-sky tone-txt font-bold text-sm mt-0.5" id="outdoor-temp">--°C</p>
+                        <p class="tone-sky tone-txt font-bold text-sm mt-0.5" id="outdoor-temp">--</p>
                     </div>
                     <div class="bg-inset border bd p-2 rounded-lg">
                         <p class="faint text-[10px]" data-i18n="humidity">Humidity</p>
-                        <p class="tone-cyan tone-txt font-bold text-sm mt-0.5" id="outdoor-humidity">--%</p>
+                        <p class="tone-cyan tone-txt font-bold text-sm mt-0.5" id="outdoor-humidity">--</p>
                     </div>
                     <div class="bg-inset border bd p-2 rounded-lg">
                         <p class="faint text-[10px]" data-i18n="heatIndex">Heat Index</p>
-                        <p class="tone-rose tone-txt font-bold text-sm mt-0.5" id="outdoor-hi">--°C</p>
+                        <p class="tone-rose tone-txt font-bold text-sm mt-0.5" id="outdoor-hi">--</p>
                     </div>
                 </div>
             </div>
 
             <div class="bg-card border bd p-2.5 rounded-xl text-xs">
-                <p class="text-[10px] font-semibold muted uppercase tracking-wider mb-1.5" data-i18n="scaleTitle">
-                    Classification Scale (Based on Heat Index °C)
-                </p>
-                <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-                    <div id="range-Cold" class="range tone-sky p-1.5 rounded"><span class="font-semibold" data-i18n="Cold">Cold</span>: &lt; 24.0°C</div>
-                    <div id="range-Comfortable" class="range tone-emerald p-1.5 rounded"><span class="font-semibold" data-i18n="Comfortable">Comfortable</span>: 24.0°C – &lt; 35.0°C</div>
-                    <div id="range-Hot" class="range tone-rose p-1.5 rounded"><span class="font-semibold" data-i18n="Hot">Hot</span>: &ge; 35.0°C</div>
+                <p class="text-[10px] font-semibold muted uppercase tracking-wider mb-1.5" data-i18n="scaleTitle">Heat Index Scale</p>
+                <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                    <div id="range-Cold" class="range tone-sky p-1.5 rounded text-center"><span class="block font-semibold" data-i18n="Cold">Cold</span>&lt; 24°C</div>
+                    <div id="range-Comfortable" class="range tone-emerald p-1.5 rounded text-center"><span class="block font-semibold" data-i18n="Comfortable">Comfortable</span>24–35°C</div>
+                    <div id="range-Hot" class="range tone-rose p-1.5 rounded text-center"><span class="block font-semibold" data-i18n="Hot">Hot</span>&ge; 35°C</div>
                 </div>
             </div>
         </div>
 
-        <!-- SIDE PANEL NAVIGATION & TELEGRAM BOT LINK -->
         <nav class="p-4 space-y-2 text-xs">
-            <p class="text-[11px] font-semibold muted uppercase tracking-wider mb-2" data-i18n="navTitle">Dashboard Pages &amp; Tools</p>
-
-            <button id="nav-chat" onclick="switchPage('chat')" class="nav-item is-active w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
-                <span class="flex items-center gap-2.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
-                    </svg>
-                    <span data-i18n="navChat">AI Thermal Chatbot</span>
-                </span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded" style="background: color-mix(in srgb, var(--accent) 18%, transparent);" data-i18n="active">Active</span>
+            <button type="button" id="nav-chat" onclick="switchPage('chat')" class="nav-item is-active w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                <span data-i18n="navChat">AI Chatbot</span>
             </button>
 
             <div id="historyPanel" class="ml-5 pl-3 border-l bd space-y-1.5 pb-1">
                 <div class="flex items-center justify-between">
-                    <button type="button" id="historyToggle" onclick="toggleHistory()" aria-expanded="true" aria-controls="historyBody"
-                            class="flex items-center gap-1.5 text-[11px] font-semibold muted py-1">
+                    <button type="button" id="historyToggle" onclick="toggleHistory()" aria-expanded="true" aria-controls="historyBody" class="flex items-center gap-1.5 text-[11px] font-semibold muted py-1">
                         <svg id="historyChevron" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
                         <span data-i18n="historyTitle">Chat history</span>
                         <span id="historyCount" class="faint font-normal"></span>
                     </button>
                     <button type="button" id="clearAllBtn" onclick="clearAllHistory()" class="hidden text-[10px] faint hover:underline py-1" data-i18n="clearAll">Clear all</button>
                 </div>
-                <div id="historyBody" class="space-y-1.5">
+                <div id="historyBody">
                     <div id="historyList" class="space-y-0.5 max-h-56 overflow-y-auto pr-1"></div>
-                    <p class="text-[10px] faint" data-i18n="historyNote">Saved on this device only.</p>
                 </div>
             </div>
 
-            <button id="nav-graph" onclick="switchPage('graph')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
-                <span class="flex items-center gap-2.5 text-left">
-                    <svg class="w-4 h-4 shrink-0" style="color: var(--emerald);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
-                    </svg>
-                    <span data-i18n="navGraph">Predictions &amp; Environmental Analytics</span>
-                </span>
-                <span id="navGraphBadge" class="tone-emerald tone-chip text-[10px] px-1.5 py-0.5 rounded shrink-0 ml-2" data-i18n="ready">Ready</span>
+            <button type="button" id="nav-graph" onclick="switchPage('graph')" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left">
+                <svg class="w-4 h-4 shrink-0" style="color: var(--emerald);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                <span data-i18n="navGraph">Predictions &amp; Analytics</span>
             </button>
 
-            <a href="https://t.me/thermalhostel_g13_bot" target="_blank" rel="noopener noreferrer"
-               title="Open @thermalhostel_g13_bot for real-time sensor readings"
-               class="tone-sky tone-chip w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
+            <a href="https://t.me/thermalhostel_g13_bot" target="_blank" rel="noopener noreferrer" class="tone-sky tone-chip w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium">
                 <span class="flex items-center gap-2.5">
-                    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-                    </svg>
-                    <span><span data-i18n="telegram">Telegram Sensor Bot</span> (@thermalhostel_g13_bot)</span>
+                    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                    <span data-i18n="telegram">Telegram Bot</span>
                 </span>
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                </svg>
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
             </a>
         </nav>
-
-        <div class="flex-1"></div>
-
-        <div class="p-3 border-t bd text-[11px] faint flex items-center justify-between">
-            <span data-i18n="engine">Engine: FastAPI + DeepSeek</span>
-            <span class="accent-txt" data-i18n="firebaseLive">Firebase Live</span>
-        </div>
     </aside>
 
-    <!-- RIGHT MAIN CONTENT AREA -->
     <main class="flex-1 flex flex-col min-h-[70vh] md:h-full overflow-hidden" style="background: var(--bg);">
 
-        <!-- VIEW 1: CHATBOT SPACE -->
         <div id="page-chat" class="flex-1 flex flex-col h-full overflow-hidden">
             <header class="h-14 border-b bd flex items-center justify-between px-6 bg-header shrink-0">
-                <div class="flex items-center space-x-2">
-                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--emerald);"></div>
-                    <h2 class="text-xs font-medium muted" data-i18n="chatSpace">Chatbot Space</h2>
-                </div>
+                <h2 class="text-xs font-medium muted" data-i18n="navChat">AI Chatbot</h2>
+                <button type="button" onclick="openSettings(this)" class="btn-soft hidden md:inline-flex p-2 rounded-lg" data-i18n-aria="settings" aria-label="Settings" aria-haspopup="dialog">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </button>
+            </header>
+
+            <div id="chatFeed" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4" aria-live="polite"></div>
+            <div id="chips" class="px-6 py-2 flex flex-wrap gap-2 text-xs"></div>
+
+            <div class="p-4 md:p-5 border-t bd bg-header">
+                <form id="chatForm" onsubmit="sendMessage(event)" class="max-w-4xl mx-auto relative flex items-center">
+                    <input type="text" id="userInput" required maxlength="1000" autocomplete="off" data-i18n-placeholder="placeholder" class="field w-full rounded-xl px-4 py-3 pr-28 text-xs transition">
+                    <button type="submit" id="sendBtn" class="absolute right-2 px-4 py-1.5 text-white text-xs font-medium rounded-lg transition flex items-center gap-1 hover:opacity-90" style="background: var(--accent);">
+                        <span data-i18n="send">Send</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="page-graph" class="hidden flex-1 flex flex-col h-full overflow-y-auto">
+            <header class="h-14 border-b bd flex items-center justify-between px-6 bg-header shrink-0">
+                <h2 class="text-xs font-medium muted" data-i18n="navGraph">Predictions &amp; Analytics</h2>
                 <div class="flex items-center gap-3">
-                    <div class="hidden lg:block text-xs faint">
-                        <span data-i18n="backend">Backend</span>: <code id="backendLabel" class="accent-txt bg-card px-1.5 py-0.5 rounded">https://smart-thermal-hostel.onrender.com</code>
-                    </div>
+                    <span id="syncStatus" class="hidden sm:inline text-[11px] faint"></span>
+                    <button type="button" onclick="loadPredictionData()" class="btn-soft px-3 py-1.5 rounded-lg text-xs" data-i18n="refresh">Refresh</button>
+                    <button type="button" onclick="switchPage('chat')" class="text-xs accent-txt hover:underline" data-i18n="back">← Chat</button>
                     <button type="button" onclick="openSettings(this)" class="btn-soft hidden md:inline-flex p-2 rounded-lg" data-i18n-aria="settings" aria-label="Settings" aria-haspopup="dialog">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
@@ -376,128 +351,83 @@
                 </div>
             </header>
 
-            <div id="chatFeed" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4" aria-live="polite"></div>
-            <div id="chips" class="px-6 py-2 flex flex-wrap gap-2 text-xs"></div>
-
-            <div class="p-4 md:p-5 border-t bd bg-header">
-                <form id="chatForm" onsubmit="sendMessage(event)" class="max-w-4xl mx-auto relative flex items-center">
-                    <input type="text" id="userInput" required data-i18n-placeholder="placeholder"
-                           placeholder="Ask about Indoor vs. Outdoor heat index classification, comfort, or alerts..."
-                           class="field w-full rounded-xl px-4 py-3 pr-28 text-xs transition shadow-inner">
-                    <button type="submit" id="sendBtn" class="absolute right-2 px-4 py-1.5 text-white text-xs font-medium rounded-lg transition flex items-center gap-1 shadow-md hover:opacity-90" style="background: var(--accent);">
-                        <span data-i18n="send">Send</span>
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                    </button>
-                </form>
-            </div>
-        </div>
-
-        <!-- VIEW 2: PREDICTIONS & ENVIRONMENTAL COMPARISONS (REFINED SECTION 1 & SECTION 2) -->
-        <div id="page-graph" class="hidden flex-1 flex flex-col h-full overflow-y-auto">
-            <header class="h-14 border-b bd flex items-center justify-between px-6 bg-header shrink-0">
-                <div class="flex items-center space-x-2">
-                    <div class="w-2.5 h-2.5 rounded-full" style="background: var(--emerald);"></div>
-                    <h2 class="text-xs font-medium muted" data-i18n="graphHeader">Predictions &amp; Environmental Analytics</h2>
-                </div>
-                <div class="flex items-center gap-3">
-                    <button type="button" onclick="loadPredictionData()" class="btn-soft px-3 py-1.5 rounded-lg text-xs" data-i18n="refreshPred">Refresh Predictions</button>
-                    <button type="button" onclick="switchPage('chat')" class="text-xs accent-txt hover:underline" data-i18n="back">&larr; Back to Chatbot</button>
-                    <button type="button" onclick="openSettings(this)" class="btn-soft hidden md:inline-flex p-2 rounded-lg" data-i18n-aria="settings" aria-label="Settings" aria-haspopup="dialog">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    </button>
-                </div>
-            </header>
-
             <div class="p-4 md:p-6 w-full max-w-7xl mx-auto space-y-6">
 
-                <!-- REFINED SECTION 1: LIVE THERMAL STATUS & HEAT INDEX -->
                 <section id="section1" class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h3 class="text-sm font-semibold txt" data-i18n="s1Title">1. Live Thermal Status &amp; Heat Index</h3>
-                            <p class="text-xs muted mt-0.5" data-i18n="s1Desc">Indoor vs. outdoor live telemetry, Rothfusz Heat Index, and ventilation margin.</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span id="s1Timestamp" class="text-[11px] faint">--</span>
-                            <span id="predictionStatus" class="tone-emerald tone-chip px-2.5 py-1 rounded text-[10px] font-semibold">Ready</span>
-                        </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-semibold txt" data-i18n="s1Title">Live Thermal Status</h3>
+                        <span id="s1Timestamp" class="text-[11px] faint">--</span>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                        <div class="tone-amber tone-box rounded-xl p-4 space-y-1">
+                        <div class="tone-amber tone-box rounded-xl p-4 space-y-2">
                             <div class="flex items-center justify-between">
                                 <span class="tone-txt font-bold uppercase tracking-wider text-[11px]" data-i18n="indoor">Indoor Room</span>
-                                <span id="s1InStatus" class="tone-chip px-2 py-0.5 rounded text-[10px] font-bold">--</span>
+                                <span id="s1InStatus" class="tone-none tone-chip px-2 py-0.5 rounded text-[10px] font-bold">--</span>
                             </div>
-                            <div class="text-xl font-bold txt" id="s1InTemp">-- °C</div>
-                            <div class="muted"><span data-i18n="humidity">Humidity</span>: <strong id="s1InHum">--%</strong> | <span data-i18n="heatIndex">Heat Index</span>: <strong id="s1InHI">-- °C</strong></div>
+                            <div class="text-2xl font-bold txt" id="s1InTemp">--</div>
+                            <div class="grid grid-cols-2 gap-2 muted">
+                                <div><span class="block faint text-[10px]" data-i18n="humidity">Humidity</span><strong id="s1InHum" class="txt">--</strong></div>
+                                <div><span class="block faint text-[10px]" data-i18n="heatIndex">Heat Index</span><strong id="s1InHI" class="txt">--</strong></div>
+                            </div>
                         </div>
 
-                        <div class="tone-sky tone-box rounded-xl p-4 space-y-1">
+                        <div class="tone-sky tone-box rounded-xl p-4 space-y-2">
                             <div class="flex items-center justify-between">
                                 <span class="tone-txt font-bold uppercase tracking-wider text-[11px]" data-i18n="outdoor">Outdoor</span>
-                                <span id="s1OutStatus" class="tone-chip px-2 py-0.5 rounded text-[10px] font-bold">--</span>
+                                <span id="s1OutStatus" class="tone-none tone-chip px-2 py-0.5 rounded text-[10px] font-bold">--</span>
                             </div>
-                            <div class="text-xl font-bold txt" id="s1OutTemp">-- °C</div>
-                            <div class="muted"><span data-i18n="humidity">Humidity</span>: <strong id="s1OutHum">--%</strong> | <span data-i18n="heatIndex">Heat Index</span>: <strong id="s1OutHI">-- °C</strong></div>
+                            <div class="text-2xl font-bold txt" id="s1OutTemp">--</div>
+                            <div class="grid grid-cols-2 gap-2 muted">
+                                <div><span class="block faint text-[10px]" data-i18n="humidity">Humidity</span><strong id="s1OutHum" class="txt">--</strong></div>
+                                <div><span class="block faint text-[10px]" data-i18n="heatIndex">Heat Index</span><strong id="s1OutHI" class="txt">--</strong></div>
+                            </div>
                         </div>
 
-                        <div class="tone-emerald tone-box rounded-xl p-4 space-y-1">
+                        <div class="tone-emerald tone-box rounded-xl p-4 space-y-2">
                             <div class="flex items-center justify-between">
-                                <span class="tone-txt font-bold uppercase tracking-wider text-[11px]" data-i18n="s1VentTitle">Ventilation &amp; ΔHI</span>
-                                <span id="s1RelayBadge" class="tone-chip px-2 py-0.5 rounded text-[10px] font-bold">AUTO</span>
+                                <span class="tone-txt font-bold uppercase tracking-wider text-[11px]" data-i18n="ventTitle">Ventilation</span>
+                                <span id="s1RelayBadge" class="tone-none tone-chip px-2 py-0.5 rounded text-[10px] font-bold">--</span>
                             </div>
-                            <div class="text-xl font-bold txt" id="s1HiDiff">ΔHI -- °C</div>
-                            <div class="muted" id="s1DecisionText">Waiting for comparison data...</div>
+                            <div class="text-2xl font-bold txt" id="s1HiDiff">--</div>
+                            <div class="muted">
+                                <span class="block faint text-[10px]" data-i18n="hiGap">Indoor − outdoor heat index</span>
+                                <span id="s1DecisionText">--</span>
+                            </div>
                         </div>
                     </div>
 
-                                          <!-- LIVE SHORT-TERM FORECAST: never substitutes archived predictions -->
-                      <div class="bg-card border bd rounded-xl p-4 space-y-3">
-                          <div class="flex flex-wrap justify-between gap-2 items-center">
-                              <div><h4 class="text-sm font-semibold txt">Live Short-Term Forecast (+1h / +2h / +3h)</h4>
-                              <p class="text-xs muted">Indoor: saved model predictions · Outdoor: weather forecast values saved with the same horizons</p></div>
-                              <span id="liveForecastBadge" class="tone-amber tone-chip rounded-lg px-3 py-1 text-xs">Checking forecast...</span>
-                          </div>
-                          <p id="liveForecastMeta" class="text-xs faint" aria-live="polite">Waiting for latest forecast...</p>
-                          <div id="liveForecastEmpty" class="hidden rounded-xl border bd p-5 my-3 text-sm" role="status"></div>
-                          <div id="liveForecastPlot" class="h-64"><canvas id="liveForecastChart" aria-label="Current short-term indoor and outdoor temperature forecasts"></canvas></div>
-                          <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="border-b bd"><th class="py-2">Target (MYT)</th><th>Horizon</th><th>Indoor °C</th><th>Outdoor °C</th><th>Indoor RH %</th><th>Outdoor RH %</th></tr></thead><tbody id="liveForecastBody"></tbody></table></div>
-                      </div>
-                      <details id="historyArchive" class="bg-card border bd rounded-xl p-4">
-                        <summary class="cursor-pointer text-sm font-semibold txt">Historical Forecast Archive (previously generated predictions)</summary>
-                        <p class="text-xs muted mt-2 mb-3">Archived predictions are for reviewing past forecast runs, not today's future forecast. Only dates containing stored logs are selectable.</p>
-<!-- HOURLY FUTURE PREDICTION: indoor = forecast_logs, outdoor = Open-Meteo -->
-                    <div id="hourlyPanel" class="bg-card border bd rounded-xl p-4 space-y-3">
+                    <div class="bg-card border bd rounded-xl p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <h4 class="text-xs font-semibold txt" data-i18n="hourlyTitle">Hourly Future Prediction</h4>
-                                <p id="hourlyMeta" class="text-[11px] faint mt-0.5">--</p>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                            <label class="flex items-center gap-1.5 text-xs muted">
-                                <span data-i18n="hourlyDate">Date</span>
-                                <select id="hourlyDate" onchange="loadHourlyHistory(this.value)" class="field px-2 py-1.5 rounded-lg text-xs"></select>
-                            </label>
-                            <div class="flex items-center gap-1.5 bg-inset border bd p-1 rounded-xl text-xs" role="group" aria-label="Hourly metric">
-                                <button type="button" id="hourlyTempBtn" onclick="setHourlyMode('temp')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="metricTemp">Temperature (°C)</button>
-                                <button type="button" id="hourlyHumBtn" onclick="setHourlyMode('hum')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="metricHum">Humidity (%)</button>
-                                <button type="button" id="hourlyHiBtn" onclick="setHourlyMode('hi')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="metricHi">Heat Index (°C)</button>
-                            </div>
+                            <h4 class="text-xs font-semibold txt" data-i18n="hourlyTitle">Hourly Forecast</h4>
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <div class="flex items-center gap-1 bg-inset border bd p-1 rounded-xl" role="group">
+                                    <button type="button" id="hvLiveBtn" onclick="setHourlyView('live')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="modeUpcoming">Upcoming</button>
+                                    <button type="button" id="hvHistBtn" onclick="setHourlyView('history')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="modeHistory">History</button>
+                                </div>
+                                <label id="hourlyDateWrap" class="hidden items-center gap-1.5 muted">
+                                    <span data-i18n="date">Date</span>
+                                    <select id="hourlyDate" onchange="loadHourlyHistory(this.value)" class="field px-2 py-1.5 rounded-lg text-xs"></select>
+                                </label>
+                                <div class="flex items-center gap-1 bg-inset border bd p-1 rounded-xl" role="group">
+                                    <button type="button" id="hmTempBtn" onclick="setHourlyMetric('temp')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="temperature">Temperature</button>
+                                    <button type="button" id="hmHumBtn" onclick="setHourlyMetric('hum')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="humidity">Humidity</button>
+                                    <button type="button" id="hmHiBtn" onclick="setHourlyMetric('hi')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="heatIndex">Heat Index</button>
+                                </div>
                             </div>
                         </div>
 
                         <div id="hourlyNotice" class="hidden tone-amber tone-chip rounded-lg px-3 py-2 text-[11px]"></div>
 
-                        <div class="h-64"><canvas id="hourlyChart" aria-label="Hourly historical indoor and outdoor chart"></canvas></div>
+                        <div class="h-64"><canvas id="hourlyChart" role="img"></canvas></div>
 
-                        <div class="overflow-x-auto max-h-80 overflow-y-auto rounded-lg border bd">
+                        <div class="overflow-x-auto max-h-72 overflow-y-auto rounded-lg border bd">
                             <table class="w-full text-[11px] text-left whitespace-nowrap">
                                 <thead class="bg-inset muted sticky top-0">
                                     <tr>
-                                        <th class="px-3 py-2 font-semibold" rowspan="2" data-i18n="hourlyTime">Time</th>
-                                        <th class="px-3 py-2 font-semibold text-center" colspan="3" style="color: var(--amber);" data-i18n="hourlyIndoorGroup">Indoor (forecast_logs)</th>
-                                        <th class="px-3 py-2 font-semibold text-center" colspan="3" style="color: var(--sky);" data-i18n="hourlyOutdoorGroup">Outdoor (Open-Meteo)</th>
+                                        <th class="px-3 py-2 font-semibold" rowspan="2" data-i18n="colTime">Time</th>
+                                        <th class="px-3 py-2 font-semibold text-center" colspan="3" style="color: var(--amber);" data-i18n="indoor">Indoor Room</th>
+                                        <th class="px-3 py-2 font-semibold text-center" colspan="3" style="color: var(--sky);" data-i18n="outdoor">Outdoor</th>
                                     </tr>
                                     <tr>
                                         <th class="px-3 py-1.5 font-medium" data-i18n="colTemp">Temp (°C)</th>
@@ -508,42 +438,35 @@
                                         <th class="px-3 py-1.5 font-medium" data-i18n="colHi">Heat Index (°C)</th>
                                     </tr>
                                 </thead>
-                                <tbody id="hourlyBody">
-                                    <tr><td colspan="7" class="px-3 py-4 text-center faint" data-i18n="hourlyEmpty">Waiting for hourly forecast data...</td></tr>
-                                </tbody>
+                                <tbody id="hourlyBody"></tbody>
                             </table>
                         </div>
                     </div>
-                    </details>
                 </section>
 
-                <!-- REFINED SECTION 2: THERMAL CROSSOVER ANALYTICS -->
                 <section id="section2" class="bg-panel border bd rounded-2xl p-4 md:p-5 space-y-4">
-                    <div>
-                        <h3 class="text-sm font-semibold txt" data-i18n="s2Title">2. Thermal Crossover</h3>
-                        <p class="text-xs muted mt-0.5" id="crossoverMeta" data-i18n="s2Desc">Indoor vs. outdoor temperature crossover &amp; Δ margin (&gt; 0: outdoor cooler)</p>
-                    </div>
+                    <h3 class="text-sm font-semibold txt" data-i18n="s2Title">Thermal Crossover</h3>
 
                     <div class="flex flex-wrap items-center gap-3 text-xs">
                         <label class="flex items-center gap-1.5 muted">
-                            <span data-i18n="hourlyDate">Date</span>
+                            <span data-i18n="date">Date</span>
                             <select id="xDate" onchange="loadCrossover()" class="field px-2 py-1.5 rounded-lg text-xs"></select>
                         </label>
                         <label class="flex items-center gap-1.5 muted">
-                            <span data-i18n="xHorizon">Forecast horizon</span>
+                            <span data-i18n="horizon">Forecast horizon</span>
                             <select id="xHorizon" onchange="loadCrossover()" class="field px-2 py-1.5 rounded-lg text-xs">
                                 <option value="60">+1 h</option>
                                 <option value="120">+2 h</option>
                                 <option value="180">+3 h</option>
                             </select>
                         </label>
-                        <div class="flex items-center gap-1.5 bg-card border bd p-1 rounded-xl" role="group" aria-label="Crossover view">
-                            <button type="button" id="xViewRawBtn" onclick="setCrossoverView('raw')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="xViewRaw">Full day</button>
-                            <button type="button" id="xViewHourBtn" onclick="setCrossoverView('hourly')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="xViewHour">Hourly</button>
+                        <div class="flex items-center gap-1 bg-card border bd p-1 rounded-xl" role="group">
+                            <button type="button" id="xViewRawBtn" onclick="setCrossoverView('raw')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="viewFull">Full day</button>
+                            <button type="button" id="xViewHourBtn" onclick="setCrossoverView('hourly')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="viewHourly">Hourly</button>
                         </div>
-                        <div class="flex items-center gap-1.5 bg-card border bd p-1 rounded-xl" role="group" aria-label="Crossover Metric">
-                            <button type="button" id="modeTempBtn" onclick="setCrossoverMode('temp')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="metricTemp">Temperature (°C)</button>
-                            <button type="button" id="modeHIBtn" onclick="setCrossoverMode('hi')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="metricHi">Heat Index (°C)</button>
+                        <div class="flex items-center gap-1 bg-card border bd p-1 rounded-xl" role="group">
+                            <button type="button" id="xTempBtn" onclick="setCrossoverMetric('temp')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="true" data-i18n="temperature">Temperature</button>
+                            <button type="button" id="xHiBtn" onclick="setCrossoverMetric('hi')" class="opt px-3 py-1.5 rounded-lg font-medium" aria-pressed="false" data-i18n="heatIndex">Heat Index</button>
                         </div>
                     </div>
 
@@ -551,24 +474,22 @@
 
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
                         <div class="bg-card border bd rounded-xl p-4 lg:col-span-7">
-                            <div class="h-72"><canvas id="crossoverChart" aria-label="Indoor vs outdoor thermal crossover chart"></canvas></div>
+                            <div class="h-72"><canvas id="crossoverChart" role="img"></canvas></div>
                         </div>
                         <div class="bg-card border bd rounded-xl p-4 lg:col-span-5">
-                            <div class="h-72"><canvas id="deltaChart" aria-label="Thermal crossover delta margin chart"></canvas></div>
+                            <div class="h-72"><canvas id="deltaChart" role="img"></canvas></div>
                         </div>
                     </div>
 
-                    <div id="xSummary" class="bg-card border bd rounded-xl p-4 text-xs space-y-1.5 muted"></div>
+                    <div id="xSummary" class="hidden bg-card border bd rounded-xl p-4 text-xs space-y-1.5"></div>
                 </section>
 
             </div>
         </div>
     </main>
 
-    <!-- SETTINGS SIDE PANEL -->
     <div id="settingsOverlay" class="fixed inset-0 z-40" onclick="closeSettings()" aria-hidden="true"></div>
-    <aside id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"
-           class="fixed top-0 right-0 h-full w-[340px] max-w-full z-50 flex flex-col shadow-2xl">
+    <aside id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" class="fixed top-0 right-0 h-full w-[340px] max-w-full z-50 flex flex-col shadow-2xl">
         <div class="h-14 px-5 border-b bd flex items-center justify-between shrink-0">
             <h2 id="settingsTitle" class="text-sm font-semibold txt" data-i18n="settings">Settings</h2>
             <button type="button" id="settingsClose" onclick="closeSettings()" class="btn-soft p-1.5 rounded-lg" data-i18n-aria="close" aria-label="Close">
@@ -578,8 +499,7 @@
 
         <div class="flex-1 overflow-y-auto p-5 space-y-7 text-xs">
             <section>
-                <h3 class="font-semibold txt mb-1" data-i18n="appearance">Appearance</h3>
-                <p class="faint mb-3" id="themeHint"></p>
+                <h3 class="font-semibold txt mb-3" data-i18n="appearance">Appearance</h3>
                 <div class="grid grid-cols-3 gap-2" role="group" aria-labelledby="settingsTitle">
                     <button type="button" class="opt rounded-xl py-3 flex flex-col items-center gap-1.5" data-theme="light" onclick="setTheme('light')" aria-pressed="false">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
@@ -597,8 +517,7 @@
             </section>
 
             <section>
-                <h3 class="font-semibold txt mb-1" data-i18n="language">Language</h3>
-                <p class="faint mb-3" data-i18n="languageHint">Changes the dashboard and the language of chatbot replies.</p>
+                <h3 class="font-semibold txt mb-3" data-i18n="language">Language</h3>
                 <div class="space-y-2" role="radiogroup" aria-labelledby="settingsTitle">
                     <button type="button" role="radio" class="opt w-full rounded-xl px-3.5 py-2.5 flex items-center justify-between text-left" data-lang="en" onclick="setLanguage('en')" aria-checked="false">
                         <span>English</span>
@@ -623,541 +542,407 @@
 
     <script>
         const BASE_URL = 'https://smart-thermal-hostel.onrender.com';
-        const LIVE_API_URL = `${BASE_URL}/live-data`;
-        const CHAT_API_URL = `${BASE_URL}/chat`;
-        const DASHBOARD_API_URL = `${BASE_URL}/api/dashboard`;
-        const CROSSOVER_API_URL = `${BASE_URL}/api/crossover`;
-        const HOURLY_API_URL = `${BASE_URL}/api/hourly-history`;
-        const LIVE_FORECAST_API_URL = `${BASE_URL}/api/live-forecast`;
+        const api = (path, params) => {
+            const query = params ? `?${new URLSearchParams(params)}` : '';
+            return `${BASE_URL}${path}${query}`;
+        };
 
         const I18N = {
-            en: {
-                appTitle: 'Smart Thermal Hostel',
-                appSub: 'Web Dashboard & AI Advisor',
-                newChat: 'New',
-                liveData: 'Live Environment Data',
-                autoSync: 'Auto-Sync',
-                indoor: 'Indoor Room',
-                outdoor: 'Outdoor',
-                temperature: 'Temperature',
-                humidity: 'Humidity',
-                heatIndex: 'Heat Index',
-                loading: 'Loading...',
-                offline: 'Offline',
-                scaleTitle: 'Classification Scale (Based on Heat Index °C)',
-                Cold: 'Cold', Comfortable: 'Comfortable', Warm: 'Warm', Hot: 'Hot',
-                navTitle: 'Dashboard Pages & Tools',
-                navChat: 'AI Thermal Chatbot',
-                active: 'Active',
-                navGraph: 'Predictions & Environmental Analytics',
-                ready: 'Ready',
-                telegram: 'Telegram Sensor Bot',
-                engine: 'Engine: FastAPI + DeepSeek',
-                firebaseLive: 'Firebase Live',
-                chatSpace: 'Chatbot Space',
-                backend: 'Backend',
-                advisorName: 'Smart Thermal Advisor',
-                chipCompare: 'Compare Indoor vs. Outdoor',
-                chipValidate: 'Validate high-heat alert',
-                promptCompare: 'Compare the Indoor Room and Outdoor heat index classifications right now and tell me what to do.',
-                promptValidate: 'Is the high-heat alert accurate right now based on the Indoor Room heat index classification?',
-                placeholder: 'Ask about Indoor vs. Outdoor heat index classification, comfort, or alerts...',
-                send: 'Send',
-                you: 'You',
-                thinking: 'Fetching live Firebase data & analyzing...',
-                apiError: 'API Error',
-                unexpected: 'Received unexpected response from server.',
-                connTitle: 'Connection Refused',
-                connBody: 'Could not connect to FastAPI backend at',
-                connHint: 'Check your Render deployment status or BASE_URL.',
-                graphHeader: 'Predictions & Environmental Analytics',
-                refreshPred: 'Refresh Predictions',
-                back: '← Back to Chatbot',
-                s1Title: '1. Live Thermal Status & Heat Index',
-                s1Desc: 'Indoor vs. outdoor live telemetry, Rothfusz Heat Index, and ventilation margin.',
-                s1VentTitle: 'Ventilation & ΔHI',
-                metricHum: 'Humidity (%)',
-                hourlyTitle: 'Historical Hourly Forecast Archive',
-                hourlyIndoorGroup: 'Indoor (historical forecast_logs)',
-                hourlyOutdoorGroup: 'Outdoor (Open-Meteo Historical)',
-                hourlyDate: 'Date',
-                hourlyMetaIn: 'Indoor: average of the +1h/+2h/+3h predictions from forecast_logs',
-                hourlyMetaInN: 'entries',
-                hourlyMetaInP: 'predictions',
-                hourlyMetaOut: 'Outdoor: Open-Meteo Historical Weather API, fetched',
-                hourlyOutPending: 'Open-Meteo Historical has no data for this date yet (the archive lags by a few days). Outdoor columns will fill in later.',
-                hourlyInEmpty: 'No forecast_logs entries found for this date.',
-                hourlyOutErr: 'Open-Meteo Historical data could not be loaded right now.',
-                hourlyCacheOld: 'Open-Meteo is unreachable; showing the last cached data.',
-                xHorizon: 'Forecast horizon',
-                xViewRaw: 'Full day',
-                xViewHour: 'Hourly',
-                xIndoor: 'Indoor (predicted)',
-                xOutApi: 'Outdoor (forecast API)',
-                xOutSensor: 'Outdoor sensor',
-                xCrossApi: 'Crossover (API)',
-                xCrossSensor: 'Crossover (sensor)',
-                xDelta: 'Δ = Indoor − Outdoor (> 0: outdoor cooler)',
-                xDeltaApi: 'Δ vs forecast API',
-                xDeltaSensor: 'Δ vs sensor',
-                xMetaPred: 'Indoor & outdoor API: forecast_logs prediction',
-                xMetaSensor: 'outdoor sensor: outdoor_logs',
-                xSrcApi: 'Forecast API',
-                xSrcSensor: 'Sensor',
-                xCoolerAt: 'outdoor becomes cooler at',
-                xWarmerAt: 'outdoor becomes warmer at',
-                xNoCross: 'no crossover',
-                xStayCool: 'outdoor stayed cooler than indoor',
-                xStayWarm: 'outdoor stayed warmer than indoor',
-                xNoSensor: 'no outdoor sensor data for this date',
-                xBias: 'Forecast API vs sensor (outdoor temperature)',
-                xBiasMean: 'mean bias',
-                xBiasPairs: 'pairs',
-                xBiasNeg: 'negative = the API reads cooler than your sensor',
-                xEmpty: 'No forecast_logs data for this date.',
-                xErr: 'Could not load crossover data',
-                hourlyTime: 'Time',
-                colTemp: 'Temp (°C)',
-                colHum: 'Humidity (%)',
-                colHi: 'Heat Index (°C)',
-                hourlyEmpty: 'Waiting for hourly forecast data...',
-                hourlyNoData: 'No hourly forecast data available.',
-                s2Title: '2. Thermal Crossover',
-                s2Desc: 'Indoor vs. outdoor temperature crossover & Δ margin (> 0: outdoor cooler)',
-                metricTemp: 'Temperature (°C)',
-                metricHi: 'Heat Index (°C)',
-                settings: 'Settings',
-                close: 'Close',
-                appearance: 'Appearance',
-                themeLight: 'Light',
-                themeDark: 'Dark',
-                themeAuto: 'Auto',
-                hintLight: 'Always use the light theme.',
-                hintDark: 'Always use the dark theme.',
-                hintAuto: 'Follows your device setting. Currently:',
-                currentLight: 'light',
-                currentDark: 'dark',
-                language: 'Language',
-                languageHint: 'Changes the dashboard and the language of chatbot replies.'
+            "en": {
+                        "appTitle": "Smart Thermal Hostel",
+                        "newChat": "New",
+                        "indoor": "Indoor Room",
+                        "outdoor": "Outdoor",
+                        "temperature": "Temperature",
+                        "humidity": "Humidity",
+                        "heatIndex": "Heat Index",
+                        "loading": "Loading...",
+                        "offline": "Offline",
+                        "Cold": "Cold",
+                        "Comfortable": "Comfortable",
+                        "Hot": "Hot",
+                        "advisorName": "Smart Thermal Advisor",
+                        "chipCompare": "Compare Indoor vs. Outdoor",
+                        "chipValidate": "Validate high-heat alert",
+                        "chipStudy": "Good for studying now?",
+                        "chipCool": "Cool down my room",
+                        "chipExplain": "Explain heat index",
+                        "promptCompare": "Compare the Indoor Room and Outdoor heat index classifications right now and tell me what to do.",
+                        "promptValidate": "Is the high-heat alert accurate right now based on the Indoor Room heat index classification?",
+                        "promptStudy": "Is my room comfortable for studying right now?",
+                        "promptCool": "How can I cool down my room right now?",
+                        "promptExplain": "What does my room's heat index mean in simple terms?",
+                        "introStatus": "Right now your room feels like {ihi}°C ({icls}) and outdoors feels like {ohi}°C ({ocls}).",
+                        "send": "Send",
+                        "you": "You",
+                        "historyTitle": "Chat history",
+                        "deleteChat": "Delete chat",
+                        "clearAll": "Clear all",
+                        "clearConfirm": "Tap again to confirm",
+                        "settings": "Settings",
+                        "close": "Close",
+                        "appearance": "Appearance",
+                        "themeLight": "Light",
+                        "themeDark": "Dark",
+                        "themeAuto": "Auto",
+                        "language": "Language",
+                        "colTemp": "Temp (°C)",
+                        "colHum": "Humidity (%)",
+                        "colHi": "Heat Index (°C)",
+                        "date": "Date",
+                        "horizon": "Forecast horizon",
+                        "viewFull": "Full day",
+                        "viewHourly": "Hourly",
+                        "xIndoor": "Indoor (predicted)",
+                        "xCrossSensor": "Crossover (sensor)",
+                        "srcSensor": "Sensor",
+                        "liveData": "Live Conditions",
+                        "scaleTitle": "Heat Index Scale",
+                        "navChat": "AI Chatbot",
+                        "navGraph": "Predictions & Analytics",
+                        "telegram": "Telegram Bot",
+                        "historyEmpty": "No saved chats yet.",
+                        "intro": "Hi, I'm your Smart Thermal Advisor. Ask me about your room's comfort, indoor vs. outdoor heat, or whether a heat alert is real.",
+                        "placeholder": "Ask about your room's comfort or heat alerts...",
+                        "thinking": "Analyzing live readings...",
+                        "errorPrefix": "Error",
+                        "unexpected": "Unexpected response from the server.",
+                        "connTitle": "Can't reach the server",
+                        "connBody": "Check your connection and try again in a moment.",
+                        "refresh": "Refresh",
+                        "back": "← Chat",
+                        "updating": "Updating...",
+                        "updatedAt": "Updated",
+                        "partial": "Partly updated",
+                        "s1Title": "Live Thermal Status",
+                        "ventTitle": "Ventilation",
+                        "hiGap": "Indoor − outdoor heat index",
+                        "hourlyTitle": "Hourly Forecast",
+                        "modeUpcoming": "Upcoming",
+                        "modeHistory": "History",
+                        "now": "Now",
+                        "colTime": "Time",
+                        "noForecast": "No forecast data for this date.",
+                        "outPending": "Outdoor data for this date isn't available yet.",
+                        "outError": "Outdoor data couldn't be loaded.",
+                        "liveUnavailable": "The live forecast is unavailable right now.",
+                        "noData": "No data available.",
+                        "s2Title": "Thermal Crossover",
+                        "xOutFc": "Outdoor (forecast)",
+                        "xOutSensor": "Outdoor (sensor)",
+                        "xOutLive": "Outdoor (live)",
+                        "xCrossFc": "Crossover (forecast)",
+                        "xDelta": "Indoor − Outdoor (°C)",
+                        "xDeltaFc": "vs forecast",
+                        "xDeltaSensor": "vs sensor",
+                        "srcForecast": "Forecast",
+                        "coolerFrom": "Outdoor cooler from",
+                        "warmerFrom": "Outdoor warmer from",
+                        "stayCool": "Outdoor stayed cooler",
+                        "stayWarm": "Outdoor stayed warmer",
+                        "noSensor": "No sensor data",
+                        "biasCooler": "On average the forecast reads {n} °C cooler than the sensor.",
+                        "biasWarmer": "On average the forecast reads {n} °C warmer than the sensor.",
+                        "xEmpty": "No data for this date."
             },
-            ms: {
-                appTitle: 'Smart Thermal Hostel',
-                appSub: 'Papan Pemuka Web & Penasihat AI',
-                newChat: 'Baharu',
-                liveData: 'Data Persekitaran Langsung',
-                autoSync: 'Segerak Auto',
-                indoor: 'Bilik Dalaman',
-                outdoor: 'Luaran',
-                temperature: 'Suhu',
-                humidity: 'Kelembapan',
-                heatIndex: 'Indeks Haba',
-                loading: 'Memuatkan...',
-                offline: 'Luar talian',
-                scaleTitle: 'Skala Pengelasan (Berdasarkan Indeks Haba °C)',
-                Cold: 'Sejuk', Comfortable: 'Selesa', Warm: 'Hangat', Hot: 'Panas',
-                navTitle: 'Halaman & Alat Papan Pemuka',
-                navChat: 'Chatbot Terma AI',
-                active: 'Aktif',
-                navGraph: 'Ramalan & Analitik Persekitaran',
-                ready: 'Sedia',
-                telegram: 'Bot Sensor Telegram',
-                engine: 'Enjin: FastAPI + DeepSeek',
-                firebaseLive: 'Firebase Langsung',
-                chatSpace: 'Ruang Chatbot',
-                backend: 'Bahagian belakang',
-                advisorName: 'Penasihat Terma Pintar',
-                chipCompare: 'Banding Dalaman vs. Luaran',
-                chipValidate: 'Semak amaran haba tinggi',
-                promptCompare: 'Bandingkan pengelasan indeks haba Bilik Dalaman dan Luaran sekarang dan beritahu saya apa yang perlu dilakukan.',
-                promptValidate: 'Adakah amaran haba tinggi tepat sekarang berdasarkan pengelasan indeks haba Bilik Dalaman?',
-                placeholder: 'Tanya tentang pengelasan indeks haba Dalaman vs. Luaran, keselesaan atau amaran...',
-                send: 'Hantar',
-                you: 'Anda',
-                thinking: 'Mengambil data Firebase langsung & menganalisis...',
-                apiError: 'Ralat API',
-                unexpected: 'Respons tidak dijangka diterima daripada pelayan.',
-                connTitle: 'Sambungan Ditolak',
-                connBody: 'Tidak dapat bersambung ke bahagian belakang FastAPI di',
-                connHint: 'Semak status penempatan Render atau BASE_URL anda.',
-                graphHeader: 'Ramalan & Analitik Persekitaran',
-                refreshPred: 'Muat Semula Ramalan',
-                back: '← Kembali ke Chatbot',
-                s1Title: '1. Status Termal Langsung & Indeks Haba',
-                s1Desc: 'Telemetri langsung dalaman vs luaran, Indeks Haba Rothfusz & margin pengudaraan.',
-                s1VentTitle: 'Pengudaraan & ΔHI',
-                metricHum: 'Kelembapan (%)',
-                hourlyTitle: 'Arkib Ramalan Setiap Jam',
-                hourlyIndoorGroup: 'Dalaman (forecast_logs sejarah)',
-                hourlyOutdoorGroup: 'Luaran (Open-Meteo Sejarah)',
-                hourlyDate: 'Tarikh',
-                hourlyMetaIn: 'Dalaman: purata ramalan +1j/+2j/+3j daripada forecast_logs',
-                hourlyMetaInN: 'entri',
-                hourlyMetaInP: 'ramalan',
-                hourlyMetaOut: 'Luaran: API Cuaca Sejarah Open-Meteo, diambil',
-                hourlyOutPending: 'Open-Meteo Sejarah belum mempunyai data untuk tarikh ini (arkib lewat beberapa hari). Lajur luaran akan diisi kemudian.',
-                hourlyInEmpty: 'Tiada entri forecast_logs untuk tarikh ini.',
-                hourlyOutErr: 'Data Open-Meteo Sejarah tidak dapat dimuatkan buat masa ini.',
-                hourlyCacheOld: 'Open-Meteo tidak dapat dicapai; memaparkan data cache terakhir.',
-                xHorizon: 'Ufuk ramalan',
-                xViewRaw: 'Sehari penuh',
-                xViewHour: 'Setiap jam',
-                xIndoor: 'Dalaman (ramalan)',
-                xOutApi: 'Luaran (API ramalan)',
-                xOutSensor: 'Penderia luaran',
-                xCrossApi: 'Silang (API)',
-                xCrossSensor: 'Silang (penderia)',
-                xDelta: 'Δ = Dalaman − Luaran (> 0: luaran lebih sejuk)',
-                xDeltaApi: 'Δ vs API ramalan',
-                xDeltaSensor: 'Δ vs penderia',
-                xMetaPred: 'Dalaman & API luaran: ramalan forecast_logs',
-                xMetaSensor: 'penderia luaran: outdoor_logs',
-                xSrcApi: 'API ramalan',
-                xSrcSensor: 'Penderia',
-                xCoolerAt: 'luaran menjadi lebih sejuk pada',
-                xWarmerAt: 'luaran menjadi lebih panas pada',
-                xNoCross: 'tiada persilangan',
-                xStayCool: 'luaran kekal lebih sejuk daripada dalaman',
-                xStayWarm: 'luaran kekal lebih panas daripada dalaman',
-                xNoSensor: 'tiada data penderia luaran untuk tarikh ini',
-                xBias: 'API ramalan vs penderia (suhu luaran)',
-                xBiasMean: 'purata sisihan',
-                xBiasPairs: 'pasangan',
-                xBiasNeg: 'negatif = API membaca lebih sejuk daripada penderia anda',
-                xEmpty: 'Tiada data forecast_logs untuk tarikh ini.',
-                xErr: 'Data persilangan tidak dapat dimuatkan',
-                hourlyTime: 'Masa',
-                colTemp: 'Suhu (°C)',
-                colHum: 'Kelembapan (%)',
-                colHi: 'Indeks Haba (°C)',
-                hourlyEmpty: 'Menunggu data ramalan setiap jam...',
-                hourlyNoData: 'Tiada data ramalan setiap jam.',
-                s2Title: '2. Silang Termal (Thermal Crossover)',
-                s2Desc: 'Persilangan suhu dalaman vs luaran & margin Δ (> 0: luar lebih sejuk)',
-                metricTemp: 'Suhu (°C)',
-                metricHi: 'Indeks Haba (°C)',
-                settings: 'Tetapan',
-                close: 'Tutup',
-                appearance: 'Penampilan',
-                themeLight: 'Cerah',
-                themeDark: 'Gelap',
-                themeAuto: 'Auto',
-                hintLight: 'Sentiasa guna tema cerah.',
-                hintDark: 'Sentiasa guna tema gelap.',
-                hintAuto: 'Mengikut tetapan peranti anda. Sekarang:',
-                currentLight: 'cerah',
-                currentDark: 'gelap',
-                language: 'Bahasa',
-                languageHint: 'Menukar paparan papan pemuka dan bahasa balasan chatbot.'
+            "ms": {
+                        "appTitle": "Smart Thermal Hostel",
+                        "newChat": "Baharu",
+                        "indoor": "Bilik Dalaman",
+                        "outdoor": "Luaran",
+                        "temperature": "Suhu",
+                        "humidity": "Kelembapan",
+                        "heatIndex": "Indeks Haba",
+                        "loading": "Memuatkan...",
+                        "offline": "Luar talian",
+                        "Cold": "Sejuk",
+                        "Comfortable": "Selesa",
+                        "Hot": "Panas",
+                        "advisorName": "Penasihat Terma Pintar",
+                        "chipCompare": "Banding Dalaman vs. Luaran",
+                        "chipValidate": "Semak amaran haba tinggi",
+                        "chipStudy": "Sesuai belajar sekarang?",
+                        "chipCool": "Sejukkan bilik saya",
+                        "chipExplain": "Terangkan indeks haba",
+                        "promptCompare": "Bandingkan pengelasan indeks haba Bilik Dalaman dan Luaran sekarang dan beritahu saya apa yang perlu dilakukan.",
+                        "promptValidate": "Adakah amaran haba tinggi tepat sekarang berdasarkan pengelasan indeks haba Bilik Dalaman?",
+                        "promptStudy": "Adakah bilik saya selesa untuk belajar sekarang?",
+                        "promptCool": "Bagaimana saya boleh menyejukkan bilik saya sekarang?",
+                        "promptExplain": "Apakah maksud indeks haba bilik saya dalam bahasa yang mudah?",
+                        "introStatus": "Sekarang bilik anda terasa seperti {ihi}°C ({icls}) dan di luar terasa seperti {ohi}°C ({ocls}).",
+                        "send": "Hantar",
+                        "you": "Anda",
+                        "historyTitle": "Sejarah sembang",
+                        "deleteChat": "Padam sembang",
+                        "clearAll": "Padam semua",
+                        "clearConfirm": "Ketik lagi untuk sahkan",
+                        "settings": "Tetapan",
+                        "close": "Tutup",
+                        "appearance": "Penampilan",
+                        "themeLight": "Cerah",
+                        "themeDark": "Gelap",
+                        "themeAuto": "Auto",
+                        "language": "Bahasa",
+                        "colTemp": "Suhu (°C)",
+                        "colHum": "Kelembapan (%)",
+                        "colHi": "Indeks Haba (°C)",
+                        "date": "Tarikh",
+                        "horizon": "Ufuk ramalan",
+                        "viewFull": "Sehari penuh",
+                        "viewHourly": "Setiap jam",
+                        "xIndoor": "Dalaman (ramalan)",
+                        "xCrossSensor": "Silang (penderia)",
+                        "srcSensor": "Penderia",
+                        "liveData": "Keadaan Semasa",
+                        "scaleTitle": "Skala Indeks Haba",
+                        "navChat": "Chatbot AI",
+                        "navGraph": "Ramalan & Analitik",
+                        "telegram": "Bot Telegram",
+                        "historyEmpty": "Belum ada sembang disimpan.",
+                        "intro": "Hai, saya Penasihat Terma Pintar anda. Tanya saya tentang keselesaan bilik, haba dalaman berbanding luaran, atau sama ada amaran haba itu benar.",
+                        "placeholder": "Tanya tentang keselesaan bilik atau amaran haba...",
+                        "thinking": "Menganalisis bacaan langsung...",
+                        "errorPrefix": "Ralat",
+                        "unexpected": "Respons tidak dijangka daripada pelayan.",
+                        "connTitle": "Tidak dapat menghubungi pelayan",
+                        "connBody": "Semak sambungan anda dan cuba lagi sebentar nanti.",
+                        "refresh": "Muat semula",
+                        "back": "← Sembang",
+                        "updating": "Mengemas kini...",
+                        "updatedAt": "Dikemas kini",
+                        "partial": "Dikemas kini sebahagian",
+                        "s1Title": "Status Terma Semasa",
+                        "ventTitle": "Pengudaraan",
+                        "hiGap": "Indeks haba dalaman − luaran",
+                        "hourlyTitle": "Ramalan Setiap Jam",
+                        "modeUpcoming": "Akan datang",
+                        "modeHistory": "Sejarah",
+                        "now": "Kini",
+                        "colTime": "Masa",
+                        "noForecast": "Tiada data ramalan untuk tarikh ini.",
+                        "outPending": "Data luaran untuk tarikh ini belum tersedia.",
+                        "outError": "Data luaran tidak dapat dimuatkan.",
+                        "liveUnavailable": "Ramalan langsung tidak tersedia buat masa ini.",
+                        "noData": "Tiada data.",
+                        "s2Title": "Persilangan Terma",
+                        "xOutFc": "Luaran (ramalan)",
+                        "xOutSensor": "Luaran (penderia)",
+                        "xOutLive": "Luaran (langsung)",
+                        "xCrossFc": "Silang (ramalan)",
+                        "xDelta": "Dalaman − Luaran (°C)",
+                        "xDeltaFc": "vs ramalan",
+                        "xDeltaSensor": "vs penderia",
+                        "srcForecast": "Ramalan",
+                        "coolerFrom": "Luaran lebih sejuk dari",
+                        "warmerFrom": "Luaran lebih panas dari",
+                        "stayCool": "Luaran kekal lebih sejuk",
+                        "stayWarm": "Luaran kekal lebih panas",
+                        "noSensor": "Tiada data penderia",
+                        "biasCooler": "Secara purata ramalan {n} °C lebih sejuk daripada penderia.",
+                        "biasWarmer": "Secara purata ramalan {n} °C lebih panas daripada penderia.",
+                        "xEmpty": "Tiada data untuk tarikh ini."
             },
-            zh: {
-                appTitle: 'Smart Thermal Hostel',
-                appSub: '网页仪表板与 AI 顾问',
-                newChat: '新对话',
-                liveData: '实时环境数据',
-                autoSync: '自动同步',
-                indoor: '室内房间',
-                outdoor: '室外',
-                temperature: '温度',
-                humidity: '湿度',
-                heatIndex: '热指数',
-                loading: '加载中...',
-                offline: '离线',
-                scaleTitle: '分类标准（基于热指数 °C）',
-                Cold: '寒冷', Comfortable: '舒适', Warm: '温暖', Hot: '炎热',
-                navTitle: '仪表板页面与工具',
-                navChat: 'AI 热环境聊天机器人',
-                active: '当前',
-                navGraph: '预测与环境分析',
-                ready: '就绪',
-                telegram: 'Telegram 传感器机器人',
-                engine: '引擎：FastAPI + DeepSeek',
-                firebaseLive: 'Firebase 实时',
-                chatSpace: '聊天空间',
-                backend: '后端',
-                advisorName: '智能热环境顾问',
-                chipCompare: '比较室内与室外',
-                chipValidate: '核实高温警报',
-                promptCompare: '请比较当前室内房间和室外的热指数分类，并告诉我该怎么做。',
-                promptValidate: '根据室内房间的热指数分类，目前的高温警报准确吗？',
-                placeholder: '询问室内与室外热指数分类、舒适度或警报……',
-                send: '发送',
-                you: '你',
-                thinking: '正在获取 Firebase 实时数据并分析……',
-                apiError: 'API 错误',
-                unexpected: '收到服务器的意外响应。',
-                connTitle: '连接被拒绝',
-                connBody: '无法连接到 FastAPI 后端：',
-                connHint: '请检查 Render 部署状态或 BASE_URL。',
-                graphHeader: '预测与环境分析',
-                refreshPred: '刷新预测',
-                back: '← 返回聊天机器人',
-                s1Title: '1. 实时热状态与热指数',
-                s1Desc: '室内外实时遥测、Rothfusz 热指数与通风差值。',
-                s1VentTitle: '通风与 ΔHI',
-                metricHum: '湿度 (%)',
-                hourlyTitle: '每小时预测（历史）',
-                hourlyIndoorGroup: '室内（历史 forecast_logs）',
-                hourlyOutdoorGroup: '室外（Open-Meteo 历史）',
-                hourlyDate: '日期',
-                hourlyMetaIn: '室内：forecast_logs 中 +1小时/+2小时/+3小时预测的平均值',
-                hourlyMetaInN: '条记录',
-                hourlyMetaInP: '个预测',
-                hourlyMetaOut: '室外：Open-Meteo 历史天气 API，获取于',
-                hourlyOutPending: 'Open-Meteo 历史数据暂无该日期的数据（存档有数天延迟），室外列稍后会补全。',
-                hourlyInEmpty: '该日期没有 forecast_logs 记录。',
-                hourlyOutErr: '暂时无法加载 Open-Meteo 历史数据。',
-                hourlyCacheOld: '无法连接 Open-Meteo，显示上次缓存的数据。',
-                xHorizon: '预测时长',
-                xViewRaw: '全天',
-                xViewHour: '每小时',
-                xIndoor: '室内（预测）',
-                xOutApi: '室外（预测 API）',
-                xOutSensor: '室外传感器',
-                xCrossApi: '交叉点（API）',
-                xCrossSensor: '交叉点（传感器）',
-                xDelta: 'Δ = 室内 − 室外（> 0：室外更凉）',
-                xDeltaApi: 'Δ（对比预测 API）',
-                xDeltaSensor: 'Δ（对比传感器）',
-                xMetaPred: '室内与室外 API：forecast_logs 预测',
-                xMetaSensor: '室外传感器：outdoor_logs',
-                xSrcApi: '预测 API',
-                xSrcSensor: '传感器',
-                xCoolerAt: '室外变凉于',
-                xWarmerAt: '室外变热于',
-                xNoCross: '无交叉',
-                xStayCool: '室外始终比室内凉',
-                xStayWarm: '室外始终比室内热',
-                xNoSensor: '该日期没有室外传感器数据',
-                xBias: '预测 API 与传感器对比（室外温度）',
-                xBiasMean: '平均偏差',
-                xBiasPairs: '对数据',
-                xBiasNeg: '负值 = API 读数比您的传感器更低',
-                xEmpty: '该日期没有 forecast_logs 数据。',
-                xErr: '无法加载交叉数据',
-                hourlyTime: '时间',
-                colTemp: '温度 (°C)',
-                colHum: '湿度 (%)',
-                colHi: '热指数 (°C)',
-                hourlyEmpty: '正在等待每小时预测数据...',
-                hourlyNoData: '暂无每小时预测数据。',
-                s2Title: '2. 热交叉分析（Thermal Crossover）',
-                s2Desc: '室内外温度交叉与 Δ 差值（> 0：室外更凉爽）',
-                metricTemp: '温度 (°C)',
-                metricHi: '热指数 (°C)',
-                settings: '设置',
-                close: '关闭',
-                appearance: '外观',
-                themeLight: '浅色',
-                themeDark: '深色',
-                themeAuto: '自动',
-                hintLight: '始终使用浅色主题。',
-                hintDark: '始终使用深色主题。',
-                hintAuto: '跟随设备设置。当前为：',
-                currentLight: '浅色',
-                currentDark: '深色',
-                language: '语言',
-                languageHint: '切换仪表板和聊天机器人回复的语言。'
+            "zh": {
+                        "appTitle": "Smart Thermal Hostel",
+                        "newChat": "新对话",
+                        "indoor": "室内房间",
+                        "outdoor": "室外",
+                        "temperature": "温度",
+                        "humidity": "湿度",
+                        "heatIndex": "热指数",
+                        "loading": "加载中...",
+                        "offline": "离线",
+                        "Cold": "寒冷",
+                        "Comfortable": "舒适",
+                        "Hot": "炎热",
+                        "advisorName": "智能热环境顾问",
+                        "chipCompare": "比较室内与室外",
+                        "chipValidate": "核实高温警报",
+                        "chipStudy": "现在适合学习吗？",
+                        "chipCool": "给房间降温",
+                        "chipExplain": "解释热指数",
+                        "promptCompare": "请比较当前室内房间和室外的热指数分类，并告诉我该怎么做。",
+                        "promptValidate": "根据室内房间的热指数分类，目前的高温警报准确吗？",
+                        "promptStudy": "我的房间现在适合学习吗？",
+                        "promptCool": "我现在该如何给房间降温？",
+                        "promptExplain": "请用简单的话解释我房间的热指数是什么意思。",
+                        "introStatus": "目前你的房间体感温度为 {ihi}°C（{icls}），室外体感为 {ohi}°C（{ocls}）。",
+                        "send": "发送",
+                        "you": "你",
+                        "historyTitle": "聊天记录",
+                        "deleteChat": "删除对话",
+                        "clearAll": "全部清除",
+                        "clearConfirm": "再点一次确认",
+                        "settings": "设置",
+                        "close": "关闭",
+                        "appearance": "外观",
+                        "themeLight": "浅色",
+                        "themeDark": "深色",
+                        "themeAuto": "自动",
+                        "language": "语言",
+                        "colTemp": "温度 (°C)",
+                        "colHum": "湿度 (%)",
+                        "colHi": "热指数 (°C)",
+                        "date": "日期",
+                        "horizon": "预测时长",
+                        "viewFull": "全天",
+                        "viewHourly": "每小时",
+                        "xIndoor": "室内（预测）",
+                        "xCrossSensor": "交叉点（传感器）",
+                        "srcSensor": "传感器",
+                        "liveData": "实时状况",
+                        "scaleTitle": "热指数等级",
+                        "navChat": "AI 聊天机器人",
+                        "navGraph": "预测与分析",
+                        "telegram": "Telegram 机器人",
+                        "historyEmpty": "暂无已保存的对话。",
+                        "intro": "你好，我是你的智能热环境顾问。可以问我房间是否舒适、室内外热度对比，或高温警报是否属实。",
+                        "placeholder": "询问房间舒适度或高温警报…",
+                        "thinking": "正在分析实时数据…",
+                        "errorPrefix": "错误",
+                        "unexpected": "服务器返回了意外的响应。",
+                        "connTitle": "无法连接服务器",
+                        "connBody": "请检查网络连接，稍后再试。",
+                        "refresh": "刷新",
+                        "back": "← 聊天",
+                        "updating": "更新中…",
+                        "updatedAt": "更新于",
+                        "partial": "部分已更新",
+                        "s1Title": "实时热状态",
+                        "ventTitle": "通风",
+                        "hiGap": "室内 − 室外 热指数",
+                        "hourlyTitle": "每小时预测",
+                        "modeUpcoming": "即将到来",
+                        "modeHistory": "历史",
+                        "now": "现在",
+                        "colTime": "时间",
+                        "noForecast": "该日期没有预测数据。",
+                        "outPending": "该日期的室外数据暂不可用。",
+                        "outError": "无法加载室外数据。",
+                        "liveUnavailable": "实时预测暂不可用。",
+                        "noData": "暂无数据。",
+                        "s2Title": "热交叉",
+                        "xOutFc": "室外（预测）",
+                        "xOutSensor": "室外（传感器）",
+                        "xOutLive": "室外（实时）",
+                        "xCrossFc": "交叉点（预测）",
+                        "xDelta": "室内 − 室外 (°C)",
+                        "xDeltaFc": "对比预测",
+                        "xDeltaSensor": "对比传感器",
+                        "srcForecast": "预测",
+                        "coolerFrom": "室外变凉自",
+                        "warmerFrom": "室外变热自",
+                        "stayCool": "室外始终更凉",
+                        "stayWarm": "室外始终更热",
+                        "noSensor": "无传感器数据",
+                        "biasCooler": "平均而言，预测值比传感器低 {n} °C。",
+                        "biasWarmer": "平均而言，预测值比传感器高 {n} °C。",
+                        "xEmpty": "该日期没有数据。"
             },
-            ta: {
-                appTitle: 'Smart Thermal Hostel',
-                appSub: 'வலை டாஷ்போர்டு & AI ஆலோசகர்',
-                newChat: 'புதியது',
-                liveData: 'நேரடி சூழல் தரவு',
-                autoSync: 'தானியங்கி ஒத்திசைவு',
-                indoor: 'உள் அறை',
-                outdoor: 'வெளிப்புறம்',
-                temperature: 'வெப்பநிலை',
-                humidity: 'ஈரப்பதம்',
-                heatIndex: 'வெப்பக் குறியீடு',
-                loading: 'ஏற்றுகிறது...',
-                offline: 'ஆஃப்லைன்',
-                scaleTitle: 'வகைப்பாட்டு அளவுகோல் (வெப்பக் குறியீடு °C அடிப்படையில்)',
-                Cold: 'குளிர்', Comfortable: 'வசதியானது', Warm: 'இளஞ்சூடு', Hot: 'கடும் வெப்பம்',
-                navTitle: 'டாஷ்போர்டு பக்கங்கள் & கருவிகள்',
-                navChat: 'AI வெப்பச் சூழல் சாட்பாட்',
-                active: 'செயலில்',
-                navGraph: 'முன்கணிப்பு & சூழல் பகுப்பாய்வு',
-                ready: 'தயார்',
-                telegram: 'டெலிகிராம் சென்சார் பாட்',
-                engine: 'இயந்திரம்: FastAPI + DeepSeek',
-                firebaseLive: 'Firebase நேரலை',
-                chatSpace: 'சாட்பாட் பகுதி',
-                backend: 'பின்தளம்',
-                advisorName: 'ஸ்மார்ட் வெப்ப ஆலோசகர்',
-                chipCompare: 'உள் vs வெளிப்புற ஒப்பீடு',
-                chipValidate: 'உயர் வெப்ப எச்சரிக்கையைச் சரிபார்',
-                promptCompare: 'உள் அறை மற்றும் வெளிப்புற வெப்பக் குறியீட்டு வகைப்பாடுகளை இப்போது ஒப்பிட்டு, நான் என்ன செய்ய வேண்டும் என்று சொல்லுங்கள்.',
-                promptValidate: 'உள் அறையின் வெப்பக் குறியீட்டு வகைப்பாட்டின் அடிப்படையில், உயர் வெப்ப எச்சரிக்கை இப்போது சரியானதா?',
-                placeholder: 'உள்/வெளிப்புற வெப்பக் குறியீடு, வசதி அல்லது எச்சரிக்கைகள் பற்றிக் கேளுங்கள்...',
-                send: 'அனுப்பு',
-                you: 'நீங்கள்',
-                thinking: 'Firebase நேரடி தரவைப் பெற்று பகுப்பாய்வு செய்கிறது...',
-                apiError: 'API பிழை',
-                unexpected: 'சேவையகத்திலிருந்து எதிர்பாராத பதில் கிடைத்தது.',
-                connTitle: 'இணைப்பு மறுக்கப்பட்டது',
-                connBody: 'FastAPI பின்தளத்துடன் இணைக்க முடியவில்லை:',
-                connHint: 'உங்கள் Render வரிசைப்படுத்தல் நிலை அல்லது BASE_URL ஐச் சரிபார்க்கவும்.',
-                graphHeader: 'முன்கணிப்பு & சூழல் பகுப்பாய்வு',
-                refreshPred: 'முன்கணிப்பைப் புதுப்பி',
-                back: '← சாட்பாட்டுக்குத் திரும்பு',
-                s1Title: '1. நேரடி வெப்ப நிலை & வெப்பக் குறியீடு',
-                s1Desc: 'உள் மற்றும் வெளிப்புற நேரடித் தரவு, வெப்பக் குறியீடு மற்றும் காற்றோட்ட வேறுபாடு.',
-                s1VentTitle: 'காற்றோட்டம் & ΔHI',
-                metricHum: 'ஈரப்பதம் (%)',
-                hourlyTitle: 'மணிநேர முன்கணிப்பு (வரலாறு)',
-                hourlyIndoorGroup: 'உள் (வரலாற்று forecast_logs)',
-                hourlyOutdoorGroup: 'வெளிப்புறம் (Open-Meteo வரலாறு)',
-                hourlyDate: 'தேதி',
-                hourlyMetaIn: 'உள்: forecast_logs இல் +1ம/+2ம/+3ம முன்கணிப்புகளின் சராசரி',
-                hourlyMetaInN: 'பதிவுகள்',
-                hourlyMetaInP: 'முன்கணிப்புகள்',
-                hourlyMetaOut: 'வெளிப்புறம்: Open-Meteo வரலாற்று வானிலை API, பெறப்பட்டது',
-                hourlyOutPending: 'இந்தத் தேதிக்கு Open-Meteo வரலாற்றுத் தரவு இன்னும் இல்லை (காப்பகம் சில நாட்கள் தாமதம்). வெளிப்புற நெடுவரிசைகள் பின்னர் நிரப்பப்படும்.',
-                hourlyInEmpty: 'இந்தத் தேதிக்கு forecast_logs பதிவுகள் இல்லை.',
-                hourlyOutErr: 'Open-Meteo வரலாற்றுத் தரவை இப்போது ஏற்ற முடியவில்லை.',
-                hourlyCacheOld: 'Open-Meteo எட்ட முடியவில்லை; கடைசியாகச் சேமித்த தரவு காட்டப்படுகிறது.',
-                xHorizon: 'முன்கணிப்பு நேரம்',
-                xViewRaw: 'முழு நாள்',
-                xViewHour: 'மணிநேரம்',
-                xIndoor: 'உள் (முன்கணிப்பு)',
-                xOutApi: 'வெளிப்புறம் (முன்கணிப்பு API)',
-                xOutSensor: 'வெளிப்புற உணரி',
-                xCrossApi: 'குறுக்கு (API)',
-                xCrossSensor: 'குறுக்கு (உணரி)',
-                xDelta: 'Δ = உள் − வெளிப்புறம் (> 0: வெளிப்புறம் குளிர்)',
-                xDeltaApi: 'Δ முன்கணிப்பு API உடன்',
-                xDeltaSensor: 'Δ உணரியுடன்',
-                xMetaPred: 'உள் & வெளிப்புற API: forecast_logs முன்கணிப்பு',
-                xMetaSensor: 'வெளிப்புற உணரி: outdoor_logs',
-                xSrcApi: 'முன்கணிப்பு API',
-                xSrcSensor: 'உணரி',
-                xCoolerAt: 'வெளிப்புறம் குளிர்ச்சியாகிறது',
-                xWarmerAt: 'வெளிப்புறம் வெப்பமாகிறது',
-                xNoCross: 'குறுக்கு இல்லை',
-                xStayCool: 'வெளிப்புறம் உள்ளதை விடக் குளிராகவே இருந்தது',
-                xStayWarm: 'வெளிப்புறம் உள்ளதை விட வெப்பமாகவே இருந்தது',
-                xNoSensor: 'இந்தத் தேதிக்கு வெளிப்புற உணரித் தரவு இல்லை',
-                xBias: 'முன்கணிப்பு API vs உணரி (வெளிப்புற வெப்பநிலை)',
-                xBiasMean: 'சராசரி விலகல்',
-                xBiasPairs: 'ஜோடிகள்',
-                xBiasNeg: 'எதிர்மறை = API உங்கள் உணரியை விடக் குறைவாகக் காட்டுகிறது',
-                xEmpty: 'இந்தத் தேதிக்கு forecast_logs தரவு இல்லை.',
-                xErr: 'குறுக்குத் தரவை ஏற்ற முடியவில்லை',
-                hourlyTime: 'நேரம்',
-                colTemp: 'வெப்பநிலை (°C)',
-                colHum: 'ஈரப்பதம் (%)',
-                colHi: 'வெப்பக் குறியீடு (°C)',
-                hourlyEmpty: 'மணிநேர முன்கணிப்புத் தரவுக்காக காத்திருக்கிறது...',
-                hourlyNoData: 'மணிநேர முன்கணிப்புத் தரவு இல்லை.',
-                s2Title: '2. வெப்பக் குறுக்குவெட்டு (Thermal Crossover)',
-                s2Desc: 'உள் மற்றும் வெளிப்புற வெப்பநிலை குறுக்குவெட்டு & Δ வேறுபாடு',
-                metricTemp: 'வெப்பநிலை (°C)',
-                metricHi: 'வெப்பக் குறியீடு (°C)',
-                settings: 'அமைப்புகள்',
-                close: 'மூடு',
-                appearance: 'தோற்றம்',
-                themeLight: 'ஒளி',
-                themeDark: 'இருள்',
-                themeAuto: 'தானியங்கி',
-                hintLight: 'எப்போதும் ஒளி தீமைப் பயன்படுத்தும்.',
-                hintDark: 'எப்போதும் இருள் தீமைப் பயன்படுத்தும்.',
-                hintAuto: 'உங்கள் சாதன அமைப்பைப் பின்பற்றும். தற்போது:',
-                currentLight: 'ஒளி',
-                currentDark: 'இருள்',
-                language: 'மொழி',
-                languageHint: 'டாஷ்போர்டு மற்றும் சாட்பாட் பதில்களின் மொழியை மாற்றும்.'
+            "ta": {
+                        "appTitle": "Smart Thermal Hostel",
+                        "newChat": "புதியது",
+                        "indoor": "உள் அறை",
+                        "outdoor": "வெளிப்புறம்",
+                        "temperature": "வெப்பநிலை",
+                        "humidity": "ஈரப்பதம்",
+                        "heatIndex": "வெப்பக் குறியீடு",
+                        "loading": "ஏற்றுகிறது...",
+                        "offline": "ஆஃப்லைன்",
+                        "Cold": "குளிர்",
+                        "Comfortable": "வசதியானது",
+                        "Hot": "கடும் வெப்பம்",
+                        "advisorName": "ஸ்மார்ட் வெப்ப ஆலோசகர்",
+                        "chipCompare": "உள் vs வெளிப்புற ஒப்பீடு",
+                        "chipValidate": "உயர் வெப்ப எச்சரிக்கையைச் சரிபார்",
+                        "chipStudy": "இப்போது படிக்க ஏற்றதா?",
+                        "chipCool": "அறையைக் குளிர்விக்க",
+                        "chipExplain": "வெப்பக் குறியீடு விளக்கம்",
+                        "promptCompare": "உள் அறை மற்றும் வெளிப்புற வெப்பக் குறியீட்டு வகைப்பாடுகளை இப்போது ஒப்பிட்டு, நான் என்ன செய்ய வேண்டும் என்று சொல்லுங்கள்.",
+                        "promptValidate": "உள் அறையின் வெப்பக் குறியீட்டு வகைப்பாட்டின் அடிப்படையில், உயர் வெப்ப எச்சரிக்கை இப்போது சரியானதா?",
+                        "promptStudy": "என் அறை இப்போது படிக்க வசதியாக உள்ளதா?",
+                        "promptCool": "என் அறையை இப்போது எப்படிக் குளிர்விக்கலாம்?",
+                        "promptExplain": "என் அறையின் வெப்பக் குறியீடு என்ன அர்த்தம் என்று எளிமையாக விளக்குங்கள்.",
+                        "introStatus": "இப்போது உங்கள் அறை {ihi}°C ({icls}) போல உணரப்படுகிறது; வெளியே {ohi}°C ({ocls}) போல உணரப்படுகிறது.",
+                        "send": "அனுப்பு",
+                        "you": "நீங்கள்",
+                        "historyTitle": "உரையாடல் வரலாறு",
+                        "deleteChat": "உரையாடலை நீக்கு",
+                        "clearAll": "அனைத்தையும் அழி",
+                        "clearConfirm": "உறுதிசெய்ய மீண்டும் தொடவும்",
+                        "settings": "அமைப்புகள்",
+                        "close": "மூடு",
+                        "appearance": "தோற்றம்",
+                        "themeLight": "ஒளி",
+                        "themeDark": "இருள்",
+                        "themeAuto": "தானியங்கி",
+                        "language": "மொழி",
+                        "colTemp": "வெப்பநிலை (°C)",
+                        "colHum": "ஈரப்பதம் (%)",
+                        "colHi": "வெப்பக் குறியீடு (°C)",
+                        "date": "தேதி",
+                        "horizon": "முன்கணிப்பு நேரம்",
+                        "viewFull": "முழு நாள்",
+                        "viewHourly": "மணிநேரம்",
+                        "xIndoor": "உள் (முன்கணிப்பு)",
+                        "xCrossSensor": "குறுக்கு (உணரி)",
+                        "srcSensor": "உணரி",
+                        "liveData": "நேரடி நிலைமைகள்",
+                        "scaleTitle": "வெப்பக் குறியீட்டு அளவு",
+                        "navChat": "AI அரட்டை",
+                        "navGraph": "முன்கணிப்பு & பகுப்பாய்வு",
+                        "telegram": "Telegram போட்",
+                        "historyEmpty": "சேமித்த அரட்டைகள் இல்லை.",
+                        "intro": "வணக்கம், நான் உங்கள் ஸ்மார்ட் வெப்ப ஆலோசகர். அறையின் வசதி, உள்–வெளி வெப்ப ஒப்பீடு அல்லது வெப்ப எச்சரிக்கை உண்மையா என்று கேளுங்கள்.",
+                        "placeholder": "அறை வசதி அல்லது வெப்ப எச்சரிக்கை பற்றி கேளுங்கள்…",
+                        "thinking": "நேரடி அளவீடுகளை ஆய்வு செய்கிறது…",
+                        "errorPrefix": "பிழை",
+                        "unexpected": "சேவையகத்திலிருந்து எதிர்பாராத பதில்.",
+                        "connTitle": "சேவையகத்தை அடைய முடியவில்லை",
+                        "connBody": "உங்கள் இணைப்பைச் சரிபார்த்து சிறிது நேரம் கழித்து முயலவும்.",
+                        "refresh": "புதுப்பி",
+                        "back": "← அரட்டை",
+                        "updating": "புதுப்பிக்கிறது…",
+                        "updatedAt": "புதுப்பிக்கப்பட்டது",
+                        "partial": "பகுதி புதுப்பிப்பு",
+                        "s1Title": "நேரடி வெப்ப நிலை",
+                        "ventTitle": "காற்றோட்டம்",
+                        "hiGap": "உள் − வெளி வெப்பக் குறியீடு",
+                        "hourlyTitle": "மணிநேர முன்கணிப்பு",
+                        "modeUpcoming": "வரவிருக்கும்",
+                        "modeHistory": "வரலாறு",
+                        "now": "இப்போது",
+                        "colTime": "நேரம்",
+                        "noForecast": "இந்தத் தேதிக்கு முன்கணிப்புத் தரவு இல்லை.",
+                        "outPending": "இந்தத் தேதிக்கான வெளிப்புறத் தரவு இன்னும் இல்லை.",
+                        "outError": "வெளிப்புறத் தரவை ஏற்ற முடியவில்லை.",
+                        "liveUnavailable": "நேரடி முன்கணிப்பு தற்போது கிடைக்கவில்லை.",
+                        "noData": "தரவு இல்லை.",
+                        "s2Title": "வெப்பக் குறுக்கீடு",
+                        "xOutFc": "வெளிப்புறம் (முன்கணிப்பு)",
+                        "xOutSensor": "வெளிப்புறம் (உணரி)",
+                        "xOutLive": "வெளிப்புறம் (நேரடி)",
+                        "xCrossFc": "குறுக்கு (முன்கணிப்பு)",
+                        "xDelta": "உள் − வெளிப்புறம் (°C)",
+                        "xDeltaFc": "முன்கணிப்புடன்",
+                        "xDeltaSensor": "உணரியுடன்",
+                        "srcForecast": "முன்கணிப்பு",
+                        "coolerFrom": "வெளிப்புறம் குளிர்ச்சி முதல்",
+                        "warmerFrom": "வெளிப்புறம் வெப்பம் முதல்",
+                        "stayCool": "வெளிப்புறம் குளிராகவே இருந்தது",
+                        "stayWarm": "வெளிப்புறம் வெப்பமாகவே இருந்தது",
+                        "noSensor": "உணரித் தரவு இல்லை",
+                        "biasCooler": "சராசரியாக முன்கணிப்பு உணரியை விட {n} °C குளிராகக் காட்டுகிறது.",
+                        "biasWarmer": "சராசரியாக முன்கணிப்பு உணரியை விட {n} °C வெப்பமாகக் காட்டுகிறது.",
+                        "xEmpty": "இந்தத் தேதிக்கு தரவு இல்லை."
             }
-        };
-
-        const I18N_EXTRA = {
-            en: {
-                introHello: "Hi, I'm the Smart Thermal Advisor. I read your hostel room's live sensor data and give short, practical answers.",
-                introCan: "I can help you:",
-                introCan1: "Check if your room is comfortable for studying or sleeping",
-                introCan2: "Compare indoor and outdoor heat index",
-                introCan3: "Tell you if a high-heat Telegram alert is real or a false alarm",
-                introStatus: "Right now your room feels like {ihi}°C ({icls}) and outdoors feels like {ohi}°C ({ocls}).",
-                introPick: "Tap a suggested question below or type your own.",
-                chipStudy: "Good for studying now?",
-                promptStudy: "Is my room comfortable for studying right now?",
-                chipCool: "Cool down my room",
-                promptCool: "How can I cool down my room right now?",
-                chipExplain: "Explain heat index",
-                promptExplain: "What does my room's heat index mean in simple terms?",
-                historyTitle: "Chat history",
-                historyEmpty: "No saved chats yet. Your conversations are saved here automatically.",
-                historyNote: "Saved on this device only.",
-                deleteChat: "Delete chat",
-                clearAll: "Clear all",
-                clearConfirm: "Tap again to confirm"
-            },
-            ms: {
-                introHello: "Hai, saya Penasihat Terma Pintar. Saya membaca data sensor langsung bilik asrama anda dan memberi jawapan ringkas yang praktikal.",
-                introCan: "Saya boleh membantu anda:",
-                introCan1: "Semak sama ada bilik anda selesa untuk belajar atau tidur",
-                introCan2: "Bandingkan indeks haba dalaman dan luaran",
-                introCan3: "Beritahu sama ada amaran haba tinggi Telegram itu benar atau penggera palsu",
-                introStatus: "Sekarang bilik anda terasa seperti {ihi}°C ({icls}) dan di luar terasa seperti {ohi}°C ({ocls}).",
-                introPick: "Ketik soalan cadangan di bawah atau taip soalan anda sendiri.",
-                chipStudy: "Sesuai belajar sekarang?",
-                promptStudy: "Adakah bilik saya selesa untuk belajar sekarang?",
-                chipCool: "Sejukkan bilik saya",
-                promptCool: "Bagaimana saya boleh menyejukkan bilik saya sekarang?",
-                chipExplain: "Terangkan indeks haba",
-                promptExplain: "Apakah maksud indeks haba bilik saya dalam bahasa yang mudah?",
-                historyTitle: "Sejarah sembang",
-                historyEmpty: "Belum ada sembang disimpan. Perbualan anda disimpan di sini secara automatik.",
-                historyNote: "Disimpan pada peranti ini sahaja.",
-                deleteChat: "Padam sembang",
-                clearAll: "Padam semua",
-                clearConfirm: "Ketik lagi untuk sahkan"
-            },
-            zh: {
-                introHello: "你好，我是智能热环境顾问。我会读取你宿舍房间的实时传感器数据，并给出简短实用的回答。",
-                introCan: "我可以帮你：",
-                introCan1: "判断房间是否适合学习或睡觉",
-                introCan2: "比较室内与室外的热指数",
-                introCan3: "告诉你 Telegram 高温警报是真实的还是误报",
-                introStatus: "目前你的房间体感温度为 {ihi}°C（{icls}），室外体感为 {ohi}°C（{ocls}）。",
-                introPick: "点击下方推荐问题，或直接输入你的问题。",
-                chipStudy: "现在适合学习吗？",
-                promptStudy: "我的房间现在适合学习吗？",
-                chipCool: "给房间降温",
-                promptCool: "我现在该如何给房间降温？",
-                chipExplain: "解释热指数",
-                promptExplain: "请用简单的话解释我房间的热指数是什么意思。",
-                historyTitle: "聊天记录",
-                historyEmpty: "还没有已保存的对话。你的对话会自动保存在这里。",
-                historyNote: "仅保存在此设备上。",
-                deleteChat: "删除对话",
-                clearAll: "全部清除",
-                clearConfirm: "再点一次确认"
-            },
-            ta: {
-                introHello: "வணக்கம், நான் ஸ்மார்ட் வெப்ப ஆலோசகர். உங்கள் விடுதி அறையின் நேரடி சென்சார் தரவைப் படித்து, சுருக்கமான, பயனுள்ள பதில்களை வழங்குகிறேன்.",
-                introCan: "நான் உதவக்கூடியவை:",
-                introCan1: "படிக்க அல்லது தூங்க உங்கள் அறை வசதியாக உள்ளதா எனப் பார்க்க",
-                introCan2: "உள் மற்றும் வெளிப்புற வெப்பக் குறியீட்டை ஒப்பிட",
-                introCan3: "டெலிகிராம் உயர் வெப்ப எச்சரிக்கை உண்மையா அல்லது தவறான எச்சரிக்கையா எனச் சொல்ல",
-                introStatus: "இப்போது உங்கள் அறை {ihi}°C ({icls}) போல உணரப்படுகிறது; வெளியே {ohi}°C ({ocls}) போல உணரப்படுகிறது.",
-                introPick: "கீழே உள்ள பரிந்துரைக் கேள்வியைத் தொடவும் அல்லது உங்கள் கேள்வியை எழுதவும்.",
-                chipStudy: "இப்போது படிக்க ஏற்றதா?",
-                promptStudy: "என் அறை இப்போது படிக்க வசதியாக உள்ளதா?",
-                chipCool: "அறையைக் குளிர்விக்க",
-                promptCool: "என் அறையை இப்போது எப்படிக் குளிர்விக்கலாம்?",
-                chipExplain: "வெப்பக் குறியீடு விளக்கம்",
-                promptExplain: "என் அறையின் வெப்பக் குறியீடு என்ன அர்த்தம் என்று எளிமையாக விளக்குங்கள்.",
-                historyTitle: "உரையாடல் வரலாறு",
-                historyEmpty: "சேமித்த உரையாடல்கள் இல்லை. உங்கள் உரையாடல்கள் தானாக இங்கே சேமிக்கப்படும்.",
-                historyNote: "இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.",
-                deleteChat: "உரையாடலை நீக்கு",
-                clearAll: "அனைத்தையும் அழி",
-                clearConfirm: "உறுதிசெய்ய மீண்டும் தொடவும்"
-            }
-        };
-        Object.keys(I18N_EXTRA).forEach(code => Object.assign(I18N[code], I18N_EXTRA[code]));
-
+};
         const HTML_LANG = { en: 'en', ms: 'ms', zh: 'zh-CN', ta: 'ta' };
+        const TONE_BY_CLASS = { Cold: 'tone-sky', Comfortable: 'tone-emerald', Hot: 'tone-rose' };
+        const TONES = ['tone-sky', 'tone-emerald', 'tone-amber', 'tone-rose', 'tone-cyan', 'tone-none'];
+        const COLORS = { indoor: '#f97316', forecast: '#38bdf8', sensor: '#34d399' };
+        const MAX_CHATS = 30;
+        const MAX_MSGS = 60;
 
         function store(key, value) {
             try {
@@ -1181,35 +966,101 @@
         let themePref = ['light', 'dark', 'auto'].includes(store('sth-theme')) ? store('sth-theme') : 'auto';
         let lastSnapshot = null;
         let liveOffline = false;
+        let liveBusy = false;
         let feedState = 'blank';
         let settingsOpener = null;
+        let busy = false;
+        let historyOpen = window.innerWidth >= 768;
+        let clearArmed = false;
+        let clearTimer = null;
+        let currentChat = null;
 
-        function t(key) {
-            return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+        let dashboardCache = null;
+        let liveForecastCache = null;
+        let hourlyCache = null;
+        let crossoverCache = null;
+        let hourlyView = null;
+        let hourlyMetric = 'temp';
+        let crossoverMetric = 'temp';
+        let crossoverView = 'raw';
+        let hourlySeq = 0;
+        let crossoverSeq = 0;
+        let hourlyChart = null;
+        let crossoverChart = null;
+        let deltaChart = null;
+
+        const $ = (id) => document.getElementById(id);
+        const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+        const isEmpty = (v) => v === null || v === undefined || v === '' || Number.isNaN(Number(v));
+        const num = (v, digits = 1) => (isEmpty(v) ? '--' : Number(v).toFixed(digits));
+        const withUnit = (v, unit, digits = 1) => (isEmpty(v) ? '--' : `${Number(v).toFixed(digits)}${unit}`);
+
+        function formatDate(iso) {
+            const d = new Date(`${iso}T00:00:00`);
+            if (Number.isNaN(d.getTime())) return iso;
+            return new Intl.DateTimeFormat(HTML_LANG[lang], { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+        }
+
+        function formatStamp(date, time) {
+            if (!date || !time) return '--';
+            const d = new Date(`${date}T${time}`);
+            if (Number.isNaN(d.getTime())) return `${date} ${String(time).slice(0, 5)}`;
+            return new Intl.DateTimeFormat(HTML_LANG[lang], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+        }
+
+        function formatClock(d) {
+            return new Intl.DateTimeFormat(HTML_LANG[lang], { hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+        }
+
+        function formatApiDetail(detail) {
+            if (detail === null || detail === undefined) return '';
+            if (typeof detail === 'string') return detail;
+            if (Array.isArray(detail)) {
+                return detail.map(d => (d && d.msg) ? d.msg : (typeof d === 'string' ? d : JSON.stringify(d))).join('; ');
+            }
+            return (typeof detail === 'object' && detail.msg) ? detail.msg : JSON.stringify(detail);
+        }
+
+        async function fetchWithTimeout(url, options = {}, ms = 45000) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), ms);
+            try {
+                return await fetch(url, { ...options, signal: ctrl.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchJson(url) {
+            const res = await fetchWithTimeout(url, {}, 45000);
+            let payload = null;
+            try { payload = await res.json(); } catch (e) {}
+            if (!res.ok) throw new Error(formatApiDetail(payload && payload.detail) || `HTTP ${res.status}`);
+            return payload;
         }
 
         const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const resolvedTheme = () => (themePref === 'auto' ? (darkQuery.matches ? 'dark' : 'light') : themePref);
 
-        function resolvedTheme() {
-            return themePref === 'auto' ? (darkQuery.matches ? 'dark' : 'light') : themePref;
+        function chartColors() {
+            const dark = resolvedTheme() === 'dark';
+            return {
+                dark,
+                text: dark ? '#94a3b8' : '#475569',
+                grid: dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)',
+                zero: dark ? 'rgba(226, 232, 240, 0.6)' : 'rgba(15, 23, 42, 0.55)',
+                surface: dark ? '#0f172a' : '#ffffff',
+            };
         }
 
         function applyTheme() {
             const dark = resolvedTheme() === 'dark';
             document.documentElement.classList.toggle('dark', dark);
             document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-
             document.querySelectorAll('[data-theme]').forEach(btn => {
                 btn.setAttribute('aria-pressed', String(btn.dataset.theme === themePref));
             });
-
-            const hint = document.getElementById('themeHint');
-            if (hint) {
-                if (themePref === 'light') hint.textContent = t('hintLight');
-                else if (themePref === 'dark') hint.textContent = t('hintDark');
-                else hint.textContent = `${t('hintAuto')} ${dark ? t('currentDark') : t('currentLight')}`;
-            }
-            if (typeof refreshAllCharts === 'function') refreshAllCharts();
+            refreshAllCharts();
         }
 
         function setTheme(pref) {
@@ -1225,17 +1076,16 @@
             document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
             document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
             document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
-
             document.querySelectorAll('[data-lang]').forEach(btn => {
                 btn.setAttribute('aria-checked', String(btn.dataset.lang === lang));
             });
-
-            applyTheme();
             if (lastSnapshot) applySnapshotToUI(lastSnapshot);
             else if (liveOffline) renderOffline();
             renderChips();
             renderHistory();
             if (feedState === 'blank') renderIntro();
+            updateSyncLabel();
+            applyTheme();
         }
 
         function setLanguage(code) {
@@ -1247,46 +1097,40 @@
 
         function openSettings(opener) {
             settingsOpener = opener || null;
-            document.getElementById('settingsOverlay').classList.add('open');
-            document.getElementById('settingsPanel').classList.add('open');
-            document.getElementById('settingsClose').focus();
+            $('settingsOverlay').classList.add('open');
+            $('settingsPanel').classList.add('open');
+            $('settingsClose').focus();
         }
 
         function closeSettings() {
-            document.getElementById('settingsOverlay').classList.remove('open');
-            document.getElementById('settingsPanel').classList.remove('open');
+            $('settingsOverlay').classList.remove('open');
+            $('settingsPanel').classList.remove('open');
             if (settingsOpener) settingsOpener.focus();
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.getElementById('settingsPanel').classList.contains('open')) {
-                closeSettings();
-            }
+            if (e.key === 'Escape' && $('settingsPanel').classList.contains('open')) closeSettings();
         });
 
         function switchPage(page) {
             const showGraph = page === 'graph';
-            document.getElementById('page-chat').classList.toggle('hidden', showGraph);
-            document.getElementById('page-graph').classList.toggle('hidden', !showGraph);
-            document.getElementById('nav-chat').classList.toggle('is-active', !showGraph);
-            document.getElementById('nav-graph').classList.toggle('is-active', showGraph);
+            $('page-chat').classList.toggle('hidden', showGraph);
+            $('page-graph').classList.toggle('hidden', !showGraph);
+            $('nav-chat').classList.toggle('is-active', !showGraph);
+            $('nav-graph').classList.toggle('is-active', showGraph);
             if (showGraph) loadPredictionData();
         }
 
-        const TONE_BY_CLASS = { Cold: 'tone-sky', Comfortable: 'tone-emerald', Hot: 'tone-rose' };
-        const TONES = ['tone-sky', 'tone-emerald', 'tone-amber', 'tone-rose', 'tone-cyan', 'tone-none'];
-
         function classifyByHeatIndex(hi) {
+            if (isEmpty(hi)) return 'Offline';
             const val = Number(hi);
-            if (hi === null || hi === undefined || Number.isNaN(val)) return 'Offline';
-            if (val < 24.0) return 'Cold';
-            if (val < 35.0) return 'Comfortable';
+            if (val < 24) return 'Cold';
+            if (val < 35) return 'Comfortable';
             return 'Hot';
         }
 
-        function setBadge(id, classKey) {
-            const el = document.getElementById(id);
-            el.textContent = I18N[lang][classKey] ? t(classKey) : t('offline');
+        function setChip(el, classKey) {
+            el.textContent = I18N.en[classKey] && TONE_BY_CLASS[classKey] ? t(classKey) : t('offline');
             el.classList.remove(...TONES);
             el.classList.add(TONE_BY_CLASS[classKey] || 'tone-none');
         }
@@ -1297,76 +1141,37 @@
             liveOffline = false;
             if (feedState === 'blank') updateIntro();
 
-            const indoor = d.indoor || {
-                temperature: d.temperature,
-                humidity: d.humidity,
-                heat_index: d.heat_index,
-                classification: d.classification || classifyByHeatIndex(d.heat_index),
-            };
-            const outdoor = d.outdoor || {
-                temperature: null,
-                humidity: null,
-                heat_index: null,
-                classification: 'Offline',
-            };
-
+            const indoor = d.indoor || {};
+            const outdoor = d.outdoor || {};
             const indoorClass = indoor.classification || classifyByHeatIndex(indoor.heat_index);
             const outdoorClass = outdoor.classification || classifyByHeatIndex(outdoor.heat_index);
 
-            const show = (id, value, unit) => {
-                const hasVal = value !== undefined && value !== null && value !== '';
-                document.getElementById(id).textContent = hasVal ? `${value}${unit}` : `--${unit}`;
-            };
-            show('indoor-temp', indoor.temperature, '°C');
-            show('indoor-humidity', indoor.humidity, '%');
-            show('indoor-hi', indoor.heat_index, '°C');
-            show('outdoor-temp', outdoor.temperature, '°C');
-            show('outdoor-humidity', outdoor.humidity, '%');
-            show('outdoor-hi', outdoor.heat_index, '°C');
+            $('indoor-temp').textContent = withUnit(indoor.temperature, '°C');
+            $('indoor-humidity').textContent = withUnit(indoor.humidity, '%');
+            $('indoor-hi').textContent = withUnit(indoor.heat_index, '°C');
+            $('outdoor-temp').textContent = withUnit(outdoor.temperature, '°C');
+            $('outdoor-humidity').textContent = withUnit(outdoor.humidity, '%');
+            $('outdoor-hi').textContent = withUnit(outdoor.heat_index, '°C');
 
-            setBadge('indoor-class-badge', indoorClass);
-            setBadge('outdoor-class-badge', outdoorClass);
+            setChip($('indoor-class-badge'), indoorClass);
+            setChip($('outdoor-class-badge'), outdoorClass);
 
             const active = new Set([indoorClass, outdoorClass]);
-            ['Cold', 'Comfortable', 'Warm', 'Hot'].forEach(key => {
-                const el = document.getElementById(`range-${key}`);
-                if (el) el.classList.toggle('is-active', active.has(key));
+            ['Cold', 'Comfortable', 'Hot'].forEach(key => {
+                $(`range-${key}`).classList.toggle('is-active', active.has(key));
             });
         }
 
         function renderOffline() {
-            setBadge('indoor-class-badge', 'Offline');
-            setBadge('outdoor-class-badge', 'Offline');
+            setChip($('indoor-class-badge'), 'Offline');
+            setChip($('outdoor-class-badge'), 'Offline');
         }
-
-        // fetch with a timeout, so a sleeping/cold-starting backend cannot leave the UI stuck forever
-        async function fetchWithTimeout(url, options = {}, ms = 45000) {
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), ms);
-            try {
-                return await fetch(url, { ...options, signal: ctrl.signal });
-            } finally {
-                clearTimeout(timer);
-            }
-        }
-
-        // FastAPI returns `detail` as a string, an object, or a list of validation errors
-        function formatApiDetail(detail) {
-            if (detail === null || detail === undefined) return '';
-            if (typeof detail === 'string') return detail;
-            if (Array.isArray(detail)) {
-                return detail.map(d => (d && d.msg) ? d.msg : (typeof d === 'string' ? d : JSON.stringify(d))).join('; ');
-            }
-            return (typeof detail === 'object' && detail.msg) ? detail.msg : JSON.stringify(detail);
-        }
-
-        let liveBusy = false;
 
         async function loadLiveData() {
-            if (liveBusy) return;            // do not stack requests when the backend is slow
+            if (liveBusy) return;
             liveBusy = true;
             try {
-                const res = await fetchWithTimeout(LIVE_API_URL, {}, 20000);
+                const res = await fetchWithTimeout(api('/live-data'), {}, 20000);
                 const result = await res.json();
                 if (res.ok && result.data) {
                     applySnapshotToUI(result.data);
@@ -1384,9 +1189,6 @@
             }
         }
 
-        const MAX_CHATS = 30;
-        const MAX_MSGS = 60;
-
         function loadChats() {
             try {
                 const raw = store('sth-chats');
@@ -1396,17 +1198,14 @@
         }
 
         let chats = loadChats().sort((a, b) => b.updated - a.updated);
-        let currentChat = null;
-        let busy = false;
-        let historyOpen = window.innerWidth >= 768;
-        let clearArmed = false;
-        let clearTimer = null;
 
-        const saveChats = () => store('sth-chats', JSON.stringify(chats));
+        function saveChats() {
+            store('sth-chats', JSON.stringify(chats));
+        }
 
         function makeTitle(text) {
-            const s = text.replace(/\s+/g, ' ').trim();
-            return s.length > 42 ? s.slice(0, 40) + '…' : s;
+            const clean = String(text).replace(/\s+/g, ' ').trim();
+            return clean.length > 40 ? `${clean.slice(0, 40)}…` : clean;
         }
 
         function startChat(firstText) {
@@ -1432,11 +1231,11 @@
         }
 
         function renderHistory() {
-            const list = document.getElementById('historyList');
-            document.getElementById('historyCount').textContent = chats.length ? `(${chats.length})` : '';
-            document.getElementById('clearAllBtn').classList.toggle('hidden', !chats.length);
-            document.getElementById('historyBody').classList.toggle('hidden', !historyOpen);
-            document.getElementById('historyToggle').setAttribute('aria-expanded', String(historyOpen));
+            const list = $('historyList');
+            $('historyCount').textContent = chats.length ? `(${chats.length})` : '';
+            $('clearAllBtn').classList.toggle('hidden', !chats.length);
+            $('historyBody').classList.toggle('hidden', !historyOpen);
+            $('historyToggle').setAttribute('aria-expanded', String(historyOpen));
             list.replaceChildren();
 
             if (!chats.length) {
@@ -1502,7 +1301,7 @@
         }
 
         function clearAllHistory() {
-            const btn = document.getElementById('clearAllBtn');
+            const btn = $('clearAllBtn');
             if (!clearArmed) {
                 clearArmed = true;
                 btn.textContent = t('clearConfirm');
@@ -1518,7 +1317,7 @@
             newChat();
         }
 
-        const feed = () => document.getElementById('chatFeed');
+        const feed = () => $('chatFeed');
 
         function addRow(html) {
             const wrap = document.createElement('div');
@@ -1533,7 +1332,7 @@
             const row = addRow(`
                 <div class="flex gap-3 max-w-3xl">
                     <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white font-bold text-xs" style="background: var(--accent);">AI</div>
-                    <div class="bubble-bot rounded-2xl p-4 text-xs leading-relaxed shadow-lg">
+                    <div class="bubble-bot rounded-2xl p-4 text-xs leading-relaxed">
                         <p class="advisor-title font-semibold accent-txt mb-1"></p>
                         <div class="msg-text"></div>
                     </div>
@@ -1546,7 +1345,7 @@
         function addUser(text) {
             const row = addRow(`
                 <div class="flex gap-3 max-w-3xl ml-auto justify-end">
-                    <div class="bubble-user rounded-2xl p-4 text-xs leading-relaxed shadow-lg msg-text"></div>
+                    <div class="bubble-user rounded-2xl p-4 text-xs leading-relaxed msg-text"></div>
                     <div class="w-8 h-8 rounded-lg bg-card border bd flex items-center justify-center shrink-0 txt font-bold text-[10px] you-label"></div>
                 </div>`);
             row.querySelector('.msg-text').textContent = text;
@@ -1554,17 +1353,14 @@
         }
 
         function introText() {
-            const lines = [t('introHello'), '', t('introCan'), `• ${t('introCan1')}`, `• ${t('introCan2')}`, `• ${t('introCan3')}`];
+            const lines = [t('intro')];
             const d = lastSnapshot;
-            if (d && d.data_source !== 'fallback' && d.indoor && d.outdoor) {
-                const name = c => (I18N[lang][c] ? t(c) : c);
-                const ihi = d.indoor.heat_index ?? '--';
-                const ohi = d.outdoor.heat_index ?? '--';
+            if (d && d.indoor && d.outdoor && !isEmpty(d.indoor.heat_index) && !isEmpty(d.outdoor.heat_index)) {
+                const name = (c) => (TONE_BY_CLASS[c] ? t(c) : c);
                 lines.push('', t('introStatus')
-                    .replace('{ihi}', ihi).replace('{icls}', name(d.indoor.classification))
-                    .replace('{ohi}', ohi).replace('{ocls}', name(d.outdoor.classification)));
+                    .replace('{ihi}', num(d.indoor.heat_index)).replace('{icls}', name(d.indoor.classification))
+                    .replace('{ohi}', num(d.outdoor.heat_index)).replace('{ocls}', name(d.outdoor.classification)));
             }
-            lines.push('', t('introPick'));
             return lines.join('\n');
         }
 
@@ -1587,7 +1383,7 @@
         ];
 
         function renderChips() {
-            const box = document.getElementById('chips');
+            const box = $('chips');
             box.replaceChildren();
             CHIPS.forEach(([label, prompt]) => {
                 const b = document.createElement('button');
@@ -1601,8 +1397,8 @@
 
         function usePrompt(promptKey) {
             if (busy) return;
-            document.getElementById('userInput').value = t(promptKey);
-            document.getElementById('chatForm').requestSubmit();
+            $('userInput').value = t(promptKey);
+            $('chatForm').requestSubmit();
         }
 
         function newChat() {
@@ -1616,7 +1412,7 @@
 
         function setBusy(state) {
             busy = state;
-            const btn = document.getElementById('sendBtn');
+            const btn = $('sendBtn');
             btn.disabled = state;
             btn.style.opacity = state ? '.6' : '';
         }
@@ -1624,7 +1420,7 @@
         async function sendMessage(e) {
             e.preventDefault();
             if (busy) return;
-            const inputEl = document.getElementById('userInput');
+            const inputEl = $('userInput');
             const message = inputEl.value.trim();
             if (!message) return;
 
@@ -1655,22 +1451,21 @@
             loadingRow.querySelector('.loading-text').textContent = t('thinking');
 
             try {
-                const response = await fetchWithTimeout(CHAT_API_URL, {
+                const response = await fetchWithTimeout(api('/chat'), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ user_message: message, language: lang, history })
+                    body: JSON.stringify({ user_message: message, language: lang, history }),
                 }, 90000);
                 const data = await response.json();
                 loadingRow.remove();
 
-                const ok = response.ok && data.advice;
                 let botReply;
-                if (ok) {
+                if (response.ok && data.advice) {
                     botReply = data.advice;
-                    if (data.simulated_room_conditions) applySnapshotToUI(data.simulated_room_conditions);
+                    if (data.conditions) applySnapshotToUI(data.conditions);
                     persistMessage(chat, 'bot', botReply);
                 } else if (data.detail) {
-                    botReply = `${t('apiError')}: ${formatApiDetail(data.detail)}`;
+                    botReply = `${t('errorPrefix')}: ${formatApiDetail(data.detail)}`;
                 } else {
                     botReply = t('unexpected');
                 }
@@ -1683,13 +1478,11 @@
                             <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-xs" style="background: var(--rose); color: #fff;">!</div>
                             <div class="bubble-err rounded-2xl p-4 text-xs leading-relaxed">
                                 <p class="err-title font-semibold mb-1" style="color: var(--rose);"></p>
-                                <span class="err-body"></span> <code class="err-url"></code>. <span class="err-hint"></span>
+                                <span class="err-body"></span>
                             </div>
                         </div>`);
                     row.querySelector('.err-title').textContent = t('connTitle');
                     row.querySelector('.err-body').textContent = t('connBody');
-                    row.querySelector('.err-url').textContent = CHAT_API_URL;
-                    row.querySelector('.err-hint').textContent = t('connHint');
                 }
             } finally {
                 setBusy(false);
@@ -1697,352 +1490,378 @@
             }
         }
 
-        /* =========================================================
-           REFINED SECTION 1 & SECTION 2 (THERMAL CROSSOVER)
-           ========================================================= */
-                  let liveForecastCache = null;
-          let liveForecastChart = null;
-          let dashboardCache = null;
-        let crossoverMode = 'temp';
-        let crossoverChart = null;
-        let deltaChart = null;
-        let hourlyCache = null;
-        let crossoverCache = null;
-        let crossoverView = 'raw';
-        let hourlySeq = 0;
-        let crossoverSeq = 0;
-        let hourlyMode = 'temp';
-        let hourlyChart = null;
+        let syncState = 'idle';
+        let syncTime = null;
 
-        const fmtNum = (v, digits = 2) =>
-            v === null || v === undefined || Number.isNaN(Number(v)) ? '--' : Number(v).toFixed(digits);
-
-        function chartColors() {
-            const dark = resolvedTheme() === 'dark';
-            return {
-                text: dark ? '#94a3b8' : '#475569',
-                grid: dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)',
-            };
+        function setSync(state) {
+            syncState = state;
+            if (state === 'ok' || state === 'partial') syncTime = new Date();
+            updateSyncLabel();
         }
 
-        function setStatusChip(id, status) {
-            const el = document.getElementById(id);
+        function updateSyncLabel() {
+            const el = $('syncStatus');
             if (!el) return;
-            el.textContent = status ? (I18N[lang][status] ? t(status) : status) : '--';
-            el.classList.remove(...TONES);
-            el.classList.add(TONE_BY_CLASS[status] || 'tone-none');
+            const text = {
+                idle: '',
+                loading: t('updating'),
+                offline: t('offline'),
+                ok: syncTime ? `${t('updatedAt')} ${formatClock(syncTime)}` : '',
+                partial: syncTime ? `${t('partial')} · ${formatClock(syncTime)}` : t('partial'),
+            }[syncState];
+            el.textContent = text || '';
+            el.classList.toggle('tone-txt', syncState === 'offline' || syncState === 'partial');
+            el.classList.remove('tone-rose', 'tone-amber');
+            if (syncState === 'offline') el.classList.add('tone-rose');
+            if (syncState === 'partial') el.classList.add('tone-amber');
         }
 
-        function renderSection1(s1) {
-            if (!s1) return;
-            const ind = s1.indoor || {};
-            const out = s1.outdoor || {};
-            const cmp = s1.comparison || {};
+        function renderLive(d) {
+            if (!d) return;
+            const ind = d.indoor || {};
+            const out = d.outdoor || {};
+            const cmp = d.comparison || {};
 
-            document.getElementById('s1InTemp').textContent = `${fmtNum(ind.temperature)} °C`;
-            document.getElementById('s1InHum').textContent = `${fmtNum(ind.humidity, 1)}%`;
-            document.getElementById('s1InHI').textContent = `${fmtNum(ind.heat_index)} °C`;
-            setStatusChip('s1InStatus', ind.status);
+            $('s1InTemp').textContent = withUnit(ind.temperature, ' °C');
+            $('s1InHum').textContent = withUnit(ind.humidity, '%');
+            $('s1InHI').textContent = withUnit(ind.heat_index, ' °C');
+            setChip($('s1InStatus'), ind.classification);
 
-            document.getElementById('s1OutTemp').textContent = `${fmtNum(out.temperature)} °C`;
-            document.getElementById('s1OutHum').textContent = `${fmtNum(out.humidity, 1)}%`;
-            document.getElementById('s1OutHI').textContent = `${fmtNum(out.heat_index)} °C`;
-            setStatusChip('s1OutStatus', out.status);
+            $('s1OutTemp').textContent = withUnit(out.temperature, ' °C');
+            $('s1OutHum').textContent = withUnit(out.humidity, '%');
+            $('s1OutHI').textContent = withUnit(out.heat_index, ' °C');
+            setChip($('s1OutStatus'), out.classification);
 
-            document.getElementById('s1HiDiff').textContent = `ΔHI ${fmtNum(cmp.hi_difference)} °C`;
-            document.getElementById('s1RelayBadge').textContent = `${cmp.control_mode || 'AUTO'} · ${cmp.relay_state || 'OFF'}`;
-            document.getElementById('s1DecisionText').textContent = cmp.decision || 'No active control decision.';
-            document.getElementById('s1Timestamp').textContent =
-                ind.date && ind.time_MYT ? `${ind.date} ${ind.time_MYT} MYT` : '--';
+            const diff = cmp.hi_difference;
+            $('s1HiDiff').textContent = isEmpty(diff) ? '--' : `${Number(diff) > 0 ? '+' : ''}${num(diff)} °C`;
+            const relay = $('s1RelayBadge');
+            relay.textContent = cmp.control_mode ? `${cmp.control_mode} · ${cmp.relay_state}` : '--';
+            relay.classList.remove(...TONES);
+            relay.classList.add(cmp.relay_state === 'ON' ? 'tone-emerald' : 'tone-none');
+            $('s1DecisionText').textContent = cmp.decision || '--';
+            $('s1Timestamp').textContent = formatStamp(ind.date, ind.time);
         }
 
-        /* ---------- Hourly prediction, HISTORICAL (Section 1) ----------
-           Indoor  = historical Firebase forecast_logs (mean of the +60/+120/+180 min predictions per hour)
-           Outdoor = Open-Meteo Historical Weather API (temperature_2m, relative_humidity_2m)
-           Heat Index = Rothfusz equation, computed by the backend for both. */
-        const HOURLY_FIELD = { temp: 'temperature_c', hum: 'humidity_pct', hi: 'heat_index_c' };
-        const HOURLY_UNIT = { temp: '°C', hum: '%', hi: '°C' };
+        const METRIC_KEY = { temp: 't', hum: 'h', hi: 'hi' };
+        const METRIC_UNIT = { temp: '°C', hum: '%', hi: '°C' };
 
-        function setHourlyMode(mode) {
-            hourlyMode = mode;
-            document.getElementById('hourlyTempBtn').setAttribute('aria-pressed', String(mode === 'temp'));
-            document.getElementById('hourlyHumBtn').setAttribute('aria-pressed', String(mode === 'hum'));
-            document.getElementById('hourlyHiBtn').setAttribute('aria-pressed', String(mode === 'hi'));
-            if (hourlyCache) renderHourly(hourlyCache);
+        function setPressed(ids, activeId) {
+            ids.forEach(id => $(id).setAttribute('aria-pressed', String(id === activeId)));
         }
 
-        function fillDateSelect(h) {
-            const sel = document.getElementById('hourlyDate');
-            const dates = (h.available_dates && h.available_dates.length) ? h.available_dates.slice().reverse() : [h.date];
-            if (!dates.includes(h.date)) dates.unshift(h.date);
-            sel.textContent = '';
-            dates.forEach(d => {
-                const o = document.createElement('option');
-                o.value = d;
-                o.textContent = d;
-                sel.appendChild(o);
+        function showNotice(el, messages) {
+            const text = messages.filter(Boolean).join(' ');
+            el.textContent = text;
+            el.classList.toggle('hidden', !text);
+        }
+
+        function fillDateSelect(select, dates, selected) {
+            const list = dates && dates.length ? dates.slice().reverse() : [selected];
+            if (!list.includes(selected)) list.unshift(selected);
+            select.replaceChildren();
+            list.forEach(d => {
+                const option = document.createElement('option');
+                option.value = d;
+                option.textContent = formatDate(d);
+                select.appendChild(option);
             });
-            sel.value = h.date;
+            select.value = selected;
         }
 
-        function renderHourly(h) {
-            if (!h) return;
-            const rows = h.hourly || [];
-            const c = chartColors();
-            const field = HOURLY_FIELD[hourlyMode];
-            const unit = HOURLY_UNIT[hourlyMode];
+        const toCell = (c) => (c ? { t: c.temperature_c ?? c.temperature ?? null, h: c.humidity_pct ?? c.humidity ?? null, hi: c.heat_index_c ?? c.heat_index ?? null } : null);
 
-            fillDateSelect(h);
+        function hourlyRows() {
+            if (hourlyView === 'live') {
+                const rows = [];
+                if (dashboardCache) {
+                    rows.push({ label: t('now'), isNow: true, indoor: toCell(dashboardCache.indoor), outdoor: toCell(dashboardCache.outdoor) });
+                }
+                if (liveForecastCache && liveForecastCache.available) {
+                    liveForecastCache.points.forEach(p => rows.push({
+                        label: String(p.time).slice(11, 16),
+                        isNow: false,
+                        indoor: toCell(p.indoor),
+                        outdoor: toCell(p.outdoor),
+                    }));
+                }
+                return rows;
+            }
+            return ((hourlyCache && hourlyCache.hourly) || []).map(r => ({
+                label: r.label,
+                isNow: false,
+                indoor: toCell(r.indoor),
+                outdoor: toCell(r.outdoor),
+            }));
+        }
 
-            // meta line + notices
-            const ind = h.indoor || {};
-            const out = h.outdoor || {};
-            const parts = [];
-            if (ind.entries) parts.push(`${t('hourlyMetaIn')} (${ind.entries} ${t('hourlyMetaInN')}, ${ind.predictions} ${t('hourlyMetaInP')})`);
-            if (out.fetched_at) parts.push(`${t('hourlyMetaOut')} ${out.fetched_at.replace('T', ' ')}`);
-            document.getElementById('hourlyMeta').textContent = parts.length ? parts.join('  |  ') : '--';
-
-            const notices = [];
-            if (!ind.entries) notices.push(t('hourlyInEmpty'));
-            if ((h.errors || []).some(e => e.startsWith('open-meteo'))) notices.push(t('hourlyOutErr'));
-            else if (!out.available) notices.push(t('hourlyOutPending'));
-            else if (out.from_cache_stale) notices.push(t('hourlyCacheOld'));
-            const noticeEl = document.getElementById('hourlyNotice');
-            noticeEl.textContent = notices.join(' ');
-            noticeEl.classList.toggle('hidden', notices.length === 0);
-
-            // table (DOM nodes, no HTML injection)
-            const body = document.getElementById('hourlyBody');
-            body.textContent = '';
+        function renderHourlyTable(rows) {
+            const body = $('hourlyBody');
+            body.replaceChildren();
             if (!rows.length) {
                 const tr = document.createElement('tr');
                 const td = document.createElement('td');
                 td.colSpan = 7;
                 td.className = 'px-3 py-4 text-center faint';
-                td.textContent = t('hourlyNoData');
+                td.textContent = t('noData');
                 tr.appendChild(td);
                 body.appendChild(tr);
+                return;
             }
             rows.forEach(r => {
                 const tr = document.createElement('tr');
-                tr.className = 'border-t bd';
+                tr.className = 'border-t bd' + (r.isNow ? ' font-semibold' : '');
                 const timeTd = document.createElement('td');
                 timeTd.className = 'px-3 py-1.5 txt';
                 timeTd.textContent = r.label;
                 tr.appendChild(timeTd);
                 [['indoor', 'var(--amber)'], ['outdoor', 'var(--sky)']].forEach(([side, color]) => {
-                    const p = r[side];
-                    ['temperature_c', 'humidity_pct', 'heat_index_c'].forEach(k => {
+                    ['t', 'h', 'hi'].forEach(key => {
                         const td = document.createElement('td');
                         td.className = 'px-3 py-1.5';
-                        td.style.color = p ? color : 'var(--faint)';
-                        td.textContent = p && p[k] != null ? fmtNum(p[k], 1) : '--';
-                        if (side === 'indoor' && p && p.n) td.title = `n = ${p.n}`;
+                        const value = r[side] ? r[side][key] : null;
+                        td.style.color = isEmpty(value) ? 'var(--faint)' : color;
+                        td.textContent = num(value);
                         tr.appendChild(td);
                     });
                 });
                 body.appendChild(tr);
             });
+        }
 
-            // chart
-            const labels = rows.map(r => r.label);
-            const inSeries = rows.map(r => (r.indoor && r.indoor[field] != null) ? r.indoor[field] : null);
-            const outSeries = rows.map(r => (r.outdoor && r.outdoor[field] != null) ? r.outdoor[field] : null);
-            const metricName = hourlyMode === 'temp' ? t('metricTemp') : hourlyMode === 'hum' ? t('metricHum') : t('metricHi');
+        function renderHourlyChart(rows) {
+            const c = chartColors();
+            const key = METRIC_KEY[hourlyMetric];
+            const unit = METRIC_UNIT[hourlyMetric];
+            const pick = (r, side) => (r[side] && !isEmpty(r[side][key]) ? Number(r[side][key]) : null);
+            const live = hourlyView === 'live';
+
+            const datasets = [{
+                label: live ? t('xIndoor') : t('indoor'),
+                data: rows.map(r => pick(r, 'indoor')),
+                borderColor: COLORS.indoor,
+                backgroundColor: COLORS.indoor,
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                borderWidth: 2,
+                cubicInterpolationMode: 'monotone',
+            }];
+
+            if (live) {
+                datasets.push({
+                    label: t('xOutFc'),
+                    data: rows.map(r => (r.isNow ? null : pick(r, 'outdoor'))),
+                    borderColor: COLORS.forecast,
+                    backgroundColor: COLORS.forecast,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    borderWidth: 2,
+                    cubicInterpolationMode: 'monotone',
+                });
+                datasets.push({
+                    label: t('xOutLive'),
+                    data: rows.map(r => (r.isNow ? pick(r, 'outdoor') : null)),
+                    borderColor: COLORS.sensor,
+                    backgroundColor: COLORS.sensor,
+                    showLine: false,
+                    pointStyle: 'rectRot',
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                });
+            } else {
+                datasets.push({
+                    label: t('outdoor'),
+                    data: rows.map(r => pick(r, 'outdoor')),
+                    borderColor: COLORS.forecast,
+                    backgroundColor: COLORS.forecast,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    borderWidth: 2,
+                    cubicInterpolationMode: 'monotone',
+                });
+            }
 
             if (hourlyChart) hourlyChart.destroy();
-            hourlyChart = new Chart(document.getElementById('hourlyChart'), {
+            hourlyChart = new Chart($('hourlyChart'), {
                 type: 'line',
-                data: {
-                    labels,
-                    datasets: [
-                        {
-                            label: `${t('indoor')} · forecast_logs`,
-                            data: inSeries,
-                            borderColor: '#f97316',
-                            backgroundColor: 'rgba(249, 115, 22, 0.16)',
-                            tension: 0.3,
-                            pointRadius: 3,
-                            pointHoverRadius: 5,
-                        },
-                        {
-                            label: `${t('outdoor')} · Open-Meteo`,
-                            data: outSeries,
-                            borderColor: '#38bdf8',
-                            backgroundColor: 'rgba(56, 189, 248, 0.16)',
-                            tension: 0.3,
-                            pointRadius: 3,
-                            pointHoverRadius: 5,
-                        },
-                    ],
-                },
+                data: { labels: rows.map(r => r.label), datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
                     plugins: {
-                        legend: { labels: { color: c.text, font: { size: 11 } } },
-                        title: { display: true, color: c.text, text: `${t('hourlyTitle')} — ${h.date} — ${metricName}` },
+                        legend: { labels: { color: c.text, font: { size: 11 }, usePointStyle: true } },
                         tooltip: {
                             callbacks: {
-                                label: ctx => ctx.parsed.y == null ? `${ctx.dataset.label}: --` : `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} ${unit}`,
+                                label: ctx => (ctx.parsed.y === null ? `${ctx.dataset.label}: --` : `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} ${unit}`),
                             },
                         },
                     },
                     scales: {
                         x: { ticks: { color: c.text, font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 }, grid: { color: c.grid } },
-                        y: { title: { display: true, text: unit, color: c.text }, ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+                        y: {
+                            ...(hourlyMetric === 'hum' ? { max: 100 } : {}),
+                            title: { display: true, text: unit, color: c.text },
+                            ticks: { color: c.text, font: { size: 10 } },
+                            grid: { color: c.grid },
+                        },
                     },
                 },
             });
         }
 
+        function renderHourly() {
+            const live = hourlyView === 'live';
+            setPressed(['hvLiveBtn', 'hvHistBtn'], live ? 'hvLiveBtn' : 'hvHistBtn');
+            $('hourlyDateWrap').classList.toggle('hidden', live);
+            $('hourlyDateWrap').classList.toggle('flex', !live);
+            setPressed(['hmTempBtn', 'hmHumBtn', 'hmHiBtn'], { temp: 'hmTempBtn', hum: 'hmHumBtn', hi: 'hmHiBtn' }[hourlyMetric]);
+
+            const notes = [];
+            if (live) {
+                if (!liveForecastCache || !liveForecastCache.available) notes.push(t('liveUnavailable'));
+            } else if (hourlyCache) {
+                fillDateSelect($('hourlyDate'), hourlyCache.available_dates, hourlyCache.date);
+                if (!hourlyCache.has_indoor) notes.push(t('noForecast'));
+                if (hourlyCache.outdoor_status === 'pending') notes.push(t('outPending'));
+                if (hourlyCache.outdoor_status === 'error') notes.push(t('outError'));
+            }
+            showNotice($('hourlyNotice'), notes);
+
+            const rows = hourlyRows();
+            renderHourlyTable(rows);
+            renderHourlyChart(rows);
+        }
+
+        function setHourlyView(view) {
+            hourlyView = view;
+            if (view === 'history' && !hourlyCache) loadHourlyHistory();
+            renderHourly();
+        }
+
+        function setHourlyMetric(metric) {
+            hourlyMetric = metric;
+            renderHourly();
+        }
+
         async function loadHourlyHistory(date) {
-            const url = date ? `${HOURLY_API_URL}?date=${encodeURIComponent(date)}` : HOURLY_API_URL;
             const seq = ++hourlySeq;
             try {
-                const payload = await fetchJson(url);
-                if (seq !== hourlySeq) return;      // a newer request was started; drop this answer
+                const payload = await fetchJson(api('/api/hourly-history', date ? { date } : undefined));
+                if (seq !== hourlySeq) return;
                 hourlyCache = payload;
-                renderHourly(hourlyCache);
+                renderHourly();
             } catch (err) {
                 if (seq !== hourlySeq) return;
-                const noticeEl = document.getElementById('hourlyNotice');
-                noticeEl.textContent = `${t('hourlyOutErr')} (${err.message})`;
-                noticeEl.classList.remove('hidden');
+                showNotice($('hourlyNotice'), [t('outError')]);
             }
         }
 
-        const minToLabel = (m) => {
+        const minuteLabel = (m) => {
             const total = Math.round(m);
             return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
         };
 
-        function fillCrossoverSelects(x) {
-            const sel = document.getElementById('xDate');
-            const dates = (x.available_dates && x.available_dates.length) ? x.available_dates.slice().reverse() : [x.date];
-            if (!dates.includes(x.date)) dates.unshift(x.date);
-            sel.textContent = '';
-            dates.forEach(d => {
-                const o = document.createElement('option');
-                o.value = d;
-                o.textContent = d;
-                sel.appendChild(o);
-            });
-            sel.value = x.date;
-            document.getElementById('xHorizon').value = String(x.horizon_min);
-            document.getElementById('xViewRawBtn').setAttribute('aria-pressed', String(x.view === 'raw'));
-            document.getElementById('xViewHourBtn').setAttribute('aria-pressed', String(x.view === 'hourly'));
-        }
-
-        function renderCrossover(x) {
+        function renderCrossover() {
+            const x = crossoverCache;
             if (!x) return;
-            fillCrossoverSelects(x);
             const c = chartColors();
-            const dark = resolvedTheme() === 'dark';
-            const key = crossoverMode === 'temp' ? 'temp' : 'hi';
-            const pts = x.points || [];
+            const key = crossoverMetric;
             const isRaw = x.view === 'raw';
-            const val = (p, src) => (p[src] && p[src][key] != null) ? p[src][key] : null;
-            const toXY = (arr, src) => arr.filter(p => val(p, src) != null).map(p => ({ x: p.minute, y: val(p, src) }));
+            const points = x.points || [];
 
-            const indoorD = toXY(pts, 'indoor');
-            const apiD = toXY(pts, 'api');
-            const sensorD = (isRaw && (x.sensor_raw || []).length)
-                ? x.sensor_raw.filter(p => p[key] != null).map(p => ({ x: p.minute, y: p[key] }))
-                : toXY(pts, 'sensor');
+            fillDateSelect($('xDate'), x.available_dates, x.date);
+            $('xHorizon').value = String(x.horizon_min);
+            setPressed(['xViewRawBtn', 'xViewHourBtn'], isRaw ? 'xViewRawBtn' : 'xViewHourBtn');
+            setPressed(['xTempBtn', 'xHiBtn'], key === 'temp' ? 'xTempBtn' : 'xHiBtn');
 
-            const cr = (x.crossings && x.crossings[key]) || { api: [], sensor: [] };
-            const crApi = (cr.api || []).map(k => ({ x: k.minute, y: k.value }));
-            const crSensor = (cr.sensor || []).map(k => ({ x: k.minute, y: k.value }));
-
-            const deltaOf = (src) => pts
-                .filter(p => val(p, 'indoor') != null && val(p, src) != null)
+            const val = (p, src) => (p[src] && !isEmpty(p[src][key]) ? Number(p[src][key]) : null);
+            const toXY = (src) => points.filter(p => val(p, src) !== null).map(p => ({ x: p.minute, y: val(p, src) }));
+            const deltaOf = (src) => points
+                .filter(p => val(p, 'indoor') !== null && val(p, src) !== null)
                 .map(p => ({ x: p.minute, y: Number((val(p, 'indoor') - val(p, src)).toFixed(2)) }));
-            const dApi = deltaOf('api');
-            const dSensor = deltaOf('sensor');
 
-            const allX = [...indoorD, ...apiD, ...sensorD].map(d => d.x);
+            const indoorD = toXY('indoor');
+            const forecastD = toXY('api');
+            const sensorD = isRaw && (x.sensor_raw || []).length
+                ? x.sensor_raw.filter(p => !isEmpty(p[key])).map(p => ({ x: p.minute, y: Number(p[key]) }))
+                : toXY('sensor');
+            const deltaForecast = deltaOf('api');
+            const deltaSensor = deltaOf('sensor');
+
+            const crossings = (x.crossings && x.crossings[key]) || { api: [], sensor: [] };
+            const crossForecast = crossings.api || [];
+            const crossSensor = crossings.sensor || [];
+
+            const hasData = indoorD.length > 0;
+            showNotice($('xNotice'), [hasData ? '' : t('xEmpty')]);
+
+            const allX = [...indoorD, ...forecastD, ...sensorD].map(d => d.x);
             const xMin = allX.length ? Math.floor(Math.min(...allX) / 120) * 120 : 0;
             const xMax = allX.length ? Math.ceil(Math.max(...allX) / 120) * 120 : 1440;
+            const radius = isRaw ? 0 : 3;
+            const unit = '°C';
 
-            // ---- notices + meta ----
-            const notes = [];
-            if (!pts.length || !x.stats || !x.stats.indoor_points) notes.push(t('xEmpty'));
-            if ((x.errors || []).some(e => e.startsWith('open-meteo'))) notes.push(t('hourlyOutErr'));
-            const noticeEl = document.getElementById('xNotice');
-            noticeEl.textContent = notes.join(' ');
-            noticeEl.classList.toggle('hidden', notes.length === 0);
-
-            const metaEl = document.getElementById('crossoverMeta');
-            if (metaEl) {
-                metaEl.textContent = `${x.date} · ${t('xMetaPred')} +${x.horizon_min / 60} h · ${t('xMetaSensor')}` +
-                    (x.stats ? ` · n = ${x.stats.indoor_points} / ${x.stats.sensor_points}` : '');
-            }
-
-            // ---- shared chart options ----
             const timeScale = {
                 type: 'linear',
                 min: xMin,
                 max: xMax,
-                ticks: { color: c.text, font: { size: 10 }, stepSize: 120, callback: v => minToLabel(v) },
+                ticks: { color: c.text, font: { size: 10 }, stepSize: 120, callback: v => minuteLabel(v) },
                 grid: { color: c.grid },
             };
-            const tooltipTitle = items => (items.length ? minToLabel(items[0].parsed.x) : '');
-            const unit = '°C';
+            const tooltip = {
+                callbacks: {
+                    title: items => (items.length ? minuteLabel(items[0].parsed.x) : ''),
+                    label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} ${unit}`,
+                },
+            };
+            const line = (label, data, color, extra = {}) => ({
+                label, data, borderColor: color, backgroundColor: color,
+                pointRadius: radius, pointHoverRadius: 4, borderWidth: 2,
+                cubicInterpolationMode: 'monotone', ...extra,
+            });
+            const marker = (label, data, color, style) => ({
+                label, data, showLine: false, pointStyle: style, pointRadius: 8, pointHoverRadius: 10,
+                borderWidth: 2, borderColor: color, backgroundColor: c.surface,
+            });
 
-            // ---- chart 1: indoor vs outdoor (API) vs outdoor (sensor) + crossing markers ----
-            const ptRadius = isRaw ? 0 : 3;
-            const datasets = [
-                { label: t('xIndoor'), data: indoorD, borderColor: '#f97316', backgroundColor: '#f97316', tension: 0.25, pointRadius: ptRadius, pointHoverRadius: 4, borderWidth: 2 },
-                { label: t('xOutApi'), data: apiD, borderColor: '#38bdf8', backgroundColor: '#38bdf8', tension: 0.25, pointRadius: ptRadius, pointHoverRadius: 4, borderWidth: 2 },
-                { label: t('xOutSensor'), data: sensorD, borderColor: '#34d399', backgroundColor: '#34d399', tension: 0.25, pointRadius: ptRadius, pointHoverRadius: 4, borderWidth: 2 },
+            const mainSets = [
+                line(t('xIndoor'), indoorD, COLORS.indoor),
+                line(t('xOutFc'), forecastD, COLORS.forecast),
+                line(t('xOutSensor'), sensorD, COLORS.sensor),
             ];
-            if (crApi.length) datasets.push({ label: t('xCrossApi'), data: crApi, showLine: false, pointStyle: 'triangle', pointRadius: 8, pointHoverRadius: 10, borderWidth: 2, borderColor: '#38bdf8', backgroundColor: dark ? '#0f172a' : '#ffffff' });
-            if (crSensor.length) datasets.push({ label: t('xCrossSensor'), data: crSensor, showLine: false, pointStyle: 'rectRot', pointRadius: 8, pointHoverRadius: 10, borderWidth: 2, borderColor: '#34d399', backgroundColor: dark ? '#0f172a' : '#ffffff' });
+            if (crossForecast.length) mainSets.push(marker(t('xCrossFc'), crossForecast.map(k => ({ x: k.minute, y: k.value })), COLORS.forecast, 'triangle'));
+            if (crossSensor.length) mainSets.push(marker(t('xCrossSensor'), crossSensor.map(k => ({ x: k.minute, y: k.value })), COLORS.sensor, 'rectRot'));
 
             if (crossoverChart) crossoverChart.destroy();
-            crossoverChart = new Chart(document.getElementById('crossoverChart'), {
+            crossoverChart = new Chart($('crossoverChart'), {
                 type: 'line',
-                data: { datasets },
+                data: { datasets: mainSets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     parsing: false,
                     interaction: { mode: 'nearest', axis: 'x', intersect: false },
-                    plugins: {
-                        legend: { labels: { color: c.text, font: { size: 11 }, usePointStyle: true } },
-                        title: { display: true, color: c.text, text: `${crossoverMode === 'temp' ? t('metricTemp') : t('metricHi')} — ${x.date}` },
-                        tooltip: {
-                            callbacks: {
-                                title: tooltipTitle,
-                                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} ${unit}`,
-                            },
-                        },
-                    },
+                    plugins: { legend: { labels: { color: c.text, font: { size: 11 }, usePointStyle: true } }, tooltip },
                     scales: {
                         x: timeScale,
-                        y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+                        y: { title: { display: true, text: unit, color: c.text }, ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
                     },
                 },
             });
 
-            // ---- chart 2: delta (> 0 means outdoor cooler) ----
-            const zeroColor = dark ? 'rgba(226, 232, 240, 0.6)' : 'rgba(15, 23, 42, 0.55)';
-            const dDatasets = [
-                {
-                    label: t('xDeltaApi'), data: dApi, borderColor: '#38bdf8', borderWidth: 2, pointRadius: ptRadius, tension: 0.2,
+            const deltaSets = [
+                line(t('xDeltaFc'), deltaForecast, COLORS.forecast, {
                     fill: { target: 'origin', above: 'rgba(16, 185, 129, 0.22)', below: 'rgba(239, 68, 68, 0.22)' },
-                },
-                { label: t('xDeltaSensor'), data: dSensor, borderColor: '#34d399', borderDash: [6, 4], borderWidth: 2, pointRadius: ptRadius, tension: 0.2, fill: false },
+                }),
+                line(t('xDeltaSensor'), deltaSensor, COLORS.sensor, { borderDash: [6, 4], fill: false }),
             ];
-            if (crApi.length) dDatasets.push({ label: t('xCrossApi'), data: (cr.api || []).map(k => ({ x: k.minute, y: 0 })), showLine: false, pointStyle: 'triangle', pointRadius: 8, borderWidth: 2, borderColor: '#38bdf8', backgroundColor: dark ? '#0f172a' : '#ffffff' });
-            if (crSensor.length) dDatasets.push({ label: t('xCrossSensor'), data: (cr.sensor || []).map(k => ({ x: k.minute, y: 0 })), showLine: false, pointStyle: 'rectRot', pointRadius: 8, borderWidth: 2, borderColor: '#34d399', backgroundColor: dark ? '#0f172a' : '#ffffff' });
+            if (crossForecast.length) deltaSets.push(marker(t('xCrossFc'), crossForecast.map(k => ({ x: k.minute, y: 0 })), COLORS.forecast, 'triangle'));
+            if (crossSensor.length) deltaSets.push(marker(t('xCrossSensor'), crossSensor.map(k => ({ x: k.minute, y: 0 })), COLORS.sensor, 'rectRot'));
 
             if (deltaChart) deltaChart.destroy();
-            deltaChart = new Chart(document.getElementById('deltaChart'), {
+            deltaChart = new Chart($('deltaChart'), {
                 type: 'line',
-                data: { datasets: dDatasets },
+                data: { datasets: deltaSets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -2050,201 +1869,124 @@
                     interaction: { mode: 'nearest', axis: 'x', intersect: false },
                     plugins: {
                         legend: { labels: { color: c.text, font: { size: 11 }, usePointStyle: true } },
-                        title: { display: true, color: c.text, text: t('xDelta') },
-                        tooltip: {
-                            callbacks: {
-                                title: tooltipTitle,
-                                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} ${unit}`,
-                            },
-                        },
+                        title: { display: true, color: c.text, text: t('xDelta'), font: { size: 12, weight: '600' } },
+                        tooltip,
                     },
                     scales: {
                         x: timeScale,
                         y: {
                             ticks: { color: c.text, font: { size: 10 } },
                             grid: {
-                                color: ctx => (ctx.tick && ctx.tick.value === 0) ? zeroColor : c.grid,
-                                lineWidth: ctx => (ctx.tick && ctx.tick.value === 0) ? 2 : 1,
+                                color: ctx => (ctx.tick && ctx.tick.value === 0 ? c.zero : c.grid),
+                                lineWidth: ctx => (ctx.tick && ctx.tick.value === 0 ? 2 : 1),
                             },
                         },
                     },
                 },
             });
 
-            // ---- summary under the charts (built with DOM nodes) ----
-            const box = document.getElementById('xSummary');
-            box.textContent = '';
-            const addLine = (text, color, bold) => {
+            renderCrossoverSummary(x, crossForecast, crossSensor, deltaForecast, deltaSensor, hasData);
+        }
+
+        function renderCrossoverSummary(x, crossForecast, crossSensor, deltaForecast, deltaSensor, hasData) {
+            const box = $('xSummary');
+            box.replaceChildren();
+            box.classList.toggle('hidden', !hasData);
+            if (!hasData) return;
+
+            const addLine = (text, color) => {
                 const p = document.createElement('p');
                 p.textContent = text;
-                if (color) p.style.color = color;
-                if (bold) p.style.fontWeight = '600';
+                p.style.color = color;
                 box.appendChild(p);
             };
-            [['api', t('xSrcApi'), 'var(--sky)', dApi], ['sensor', t('xSrcSensor'), 'var(--emerald)', dSensor]].forEach(([src, name, color, deltas]) => {
-                const list = cr[src] || [];
-                if (!deltas.length) {
-                    addLine(`${name}: ${src === 'sensor' ? t('xNoSensor') : '--'}`, color, true);
-                } else if (!list.length) {
-                    const mean = deltas.reduce((a, d) => a + d.y, 0) / deltas.length;
-                    addLine(`${name}: ${t('xNoCross')} — ${mean > 0 ? t('xStayCool') : t('xStayWarm')}`, color, true);
-                } else {
-                    const parts = list.map(k => `${k.direction === 'outdoor_cooler' ? t('xCoolerAt') : t('xWarmerAt')} ${k.label}`);
-                    addLine(`${name}: ${parts.join(' · ')}`, color, true);
+            const describe = (name, color, crossings, deltas, emptyText) => {
+                if (!deltas.length) return addLine(`${name}: ${emptyText}`, color);
+                if (!crossings.length) {
+                    const mean = deltas.reduce((sum, d) => sum + d.y, 0) / deltas.length;
+                    return addLine(`${name}: ${mean > 0 ? t('stayCool') : t('stayWarm')}`, color);
                 }
-            });
-            const bias = x.stats && x.stats.api_vs_sensor;
-            if (bias && bias.pairs) {
-                addLine(`${t('xBias')}: ${t('xBiasMean')} ${fmtNum(bias.mean_bias_c)} °C, MAE ${fmtNum(bias.mae_c)} °C, ${bias.pairs} ${t('xBiasPairs')} (${t('xBiasNeg')})`);
+                const parts = crossings.map(k => `${k.direction === 'outdoor_cooler' ? t('coolerFrom') : t('warmerFrom')} ${k.label}`);
+                return addLine(`${name}: ${parts.join(' · ')}`, color);
+            };
+
+            describe(t('srcForecast'), 'var(--sky)', crossForecast, deltaForecast, t('noData'));
+            describe(t('srcSensor'), 'var(--emerald)', crossSensor, deltaSensor, t('noSensor'));
+
+            const bias = x.stats ? x.stats.mean_bias_c : null;
+            if (!isEmpty(bias) && Math.abs(bias) >= 0.1) {
+                const template = bias < 0 ? t('biasCooler') : t('biasWarmer');
+                const p = document.createElement('p');
+                p.className = 'faint pt-1';
+                p.textContent = template.replace('{n}', Math.abs(bias).toFixed(1));
+                box.appendChild(p);
             }
         }
 
-        function setCrossoverMode(mode) {
-            crossoverMode = mode;
-            document.getElementById('modeTempBtn').setAttribute('aria-pressed', String(mode === 'temp'));
-            document.getElementById('modeHIBtn').setAttribute('aria-pressed', String(mode === 'hi'));
-            if (crossoverCache) renderCrossover(crossoverCache);
+        function setCrossoverMetric(metric) {
+            crossoverMetric = metric;
+            renderCrossover();
         }
 
         function setCrossoverView(view) {
             crossoverView = view;
-            document.getElementById('xViewRawBtn').setAttribute('aria-pressed', String(view === 'raw'));
-            document.getElementById('xViewHourBtn').setAttribute('aria-pressed', String(view === 'hourly'));
             loadCrossover();
         }
 
-        function crossoverUrl() {
-            const q = new URLSearchParams();
-            const d = document.getElementById('xDate').value;
-            if (d) q.set('date', d);
-            q.set('view', crossoverView);
-            q.set('horizon', document.getElementById('xHorizon').value || '60');
-            return `${CROSSOVER_API_URL}?${q.toString()}`;
+        function crossoverParams() {
+            const params = { view: crossoverView, horizon: $('xHorizon').value || '60' };
+            const date = $('xDate').value;
+            if (date) params.date = date;
+            return params;
         }
 
         async function loadCrossover() {
             const seq = ++crossoverSeq;
             try {
-                const payload = await fetchJson(crossoverUrl());
-                if (seq !== crossoverSeq) return;   // a newer request was started; drop this answer
+                const payload = await fetchJson(api('/api/crossover', crossoverParams()));
+                if (seq !== crossoverSeq) return;
                 crossoverCache = payload;
-                renderCrossover(crossoverCache);
+                renderCrossover();
             } catch (err) {
                 if (seq !== crossoverSeq) return;
-                const noticeEl = document.getElementById('xNotice');
-                noticeEl.textContent = `${t('xErr')} (${err.message})`;
-                noticeEl.classList.remove('hidden');
+                showNotice($('xNotice'), [t('xEmpty')]);
             }
         }
 
-        
-          function renderLiveForecast(f) {
-              liveForecastCache = f;
-              const badge = document.getElementById('liveForecastBadge');
-              const meta = document.getElementById('liveForecastMeta');
-              const body = document.getElementById('liveForecastBody');
-              body.replaceChildren();
-              if (liveForecastChart) { liveForecastChart.destroy(); liveForecastChart = null; }
-              const points = Array.isArray(f?.points) ? f.points : [];
-              const available = Boolean(f?.available);
-              const status = f?.status || (available ? 'ready' : 'unavailable');
-              const empty = document.getElementById('liveForecastEmpty');
-              const plot = document.getElementById('liveForecastPlot');
-              const warning = Array.isArray(f?.warnings) ? f.warnings.join(' ') : '';
-              const generated = f?.generated_at ? String(f.generated_at).replace('T', ' ').slice(0, 19) + ' MYT' : 'Unknown';
-              empty.classList.toggle('hidden', available);
-              plot.classList.toggle('hidden', !available);
-              if (!available) {
-                  const message = status === 'error' ? 'AI forecast failed' :
-                                  status === 'stale' ? 'AI forecast outdated' : 'No current AI forecast';
-                  empty.replaceChildren();
-                  const heading = document.createElement('strong');
-                  heading.textContent = message;
-                  const detail = document.createElement('p');
-                  detail.className = 'mt-2 muted';
-                  detail.textContent = [f?.reason, warning, 'Last forecast attempt: ' + generated,
-                    'Live environmental monitoring remains available. Refreshing only checks for newly saved forecasts.'].filter(Boolean).join(' ');
-                  empty.append(heading, detail);
-              }
-              badge.textContent = available ? 'Forecast ready' : status === 'error' ? 'Forecast error' : status === 'stale' ? 'Forecast outdated' : 'Forecast unavailable';
-              meta.textContent = available
-                  ? `Generated: ${f.generated_at.replace('T', ' ')} MYT · Age: ${f.age_minutes} min · Source: Firebase forecast_live. Forecast values, not observations.`
-                  : (f?.reason || 'Unable to load current forecast.');
-              if (!available) return;
-              const fmt = v => v == null || !Number.isFinite(Number(v)) ? '--' : Number(v).toFixed(2);
-              for (const p of points) {
-                  const row = document.createElement('tr'); row.className = 'border-b bd';
-                  const values = [p.time.replace('T',' ').slice(0,16), `+${p.horizon_min / 60}h`, fmt(p.indoor?.temperature_c), fmt(p.outdoor?.temperature_c), fmt(p.indoor?.humidity_pct), fmt(p.outdoor?.humidity_pct)];
-                  values.forEach(v => { const td = document.createElement('td'); td.className = 'py-2 pr-3'; td.textContent = v; row.appendChild(td); });
-                  body.appendChild(row);
-              }
-              const colors = chartColors();
-              liveForecastChart = new Chart(document.getElementById('liveForecastChart'), {
-                  type: 'line',
-                  data: { labels: points.map(p => p.time.slice(11,16)), datasets: [
-                      {label: 'Indoor model forecast (°C)', data: points.map(p => p.indoor?.temperature_c ?? null), borderColor:'#f97316', backgroundColor:'#f97316', borderWidth:3, pointRadius:5, tension:0.1},
-                      {label: 'Outdoor weather forecast (°C)', data: points.map(p => p.outdoor?.temperature_c ?? null), borderColor:'#38bdf8', backgroundColor:'#38bdf8', borderDash:[6,4], borderWidth:3, pointRadius:5, tension:0.1}
-                  ]},
-                  options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:colors.text}}}, scales:{x:{ticks:{color:colors.text},grid:{color:colors.grid}},y:{title:{display:true,text:'°C',color:colors.text},ticks:{color:colors.text},grid:{color:colors.grid}}}}
-              });
-          }
-          async function loadLiveForecast() {
-              try { renderLiveForecast(await fetchJson(LIVE_FORECAST_API_URL)); }
-              catch(e) { renderLiveForecast({available:false,reason:`Current forecast could not be loaded: ${e.message}`,points:[]}); }
-          }
-
-function refreshAllCharts() {
-                          if (dashboardCache) renderSection1(dashboardCache.section1);
-              if (liveForecastCache) renderLiveForecast(liveForecastCache);
-            if (crossoverCache) renderCrossover(crossoverCache);
-            if (hourlyCache) renderHourly(hourlyCache);
-        }
-
-        async function fetchJson(url) {
-            const res = await fetchWithTimeout(url, {}, 45000);
-            let payload = null;
-            try { payload = await res.json(); } catch (e) { /* non-JSON error page */ }
-            if (!res.ok) throw new Error(formatApiDetail(payload && payload.detail) || `HTTP ${res.status}`);
-            return payload;
+        function refreshAllCharts() {
+            if (dashboardCache) renderLive(dashboardCache);
+            if (hourlyView) renderHourly();
+            if (crossoverCache) renderCrossover();
         }
 
         async function loadPredictionData() {
-            const badge = document.getElementById('predictionStatus');
-            const navBadge = document.getElementById('navGraphBadge');
-            if (badge) badge.textContent = 'Syncing...';
-
+            setSync('loading');
             const hSeq = ++hourlySeq;
             const cSeq = ++crossoverSeq;
+            const hourlyDate = hourlyCache ? hourlyCache.date : undefined;
 
-            // independent requests: one failing must not blank the others
-                          const [dash, hourly, cross, liveForecast] = await Promise.allSettled([
-                fetchJson(DASHBOARD_API_URL),
-                fetchJson(hourlyCache ? `${HOURLY_API_URL}?date=${encodeURIComponent(hourlyCache.date)}` : HOURLY_API_URL),
-                fetchJson(crossoverUrl()),
-                fetchJson(LIVE_FORECAST_API_URL),
+            const [dash, liveForecast, hourly, cross] = await Promise.allSettled([
+                fetchJson(api('/api/dashboard')),
+                fetchJson(api('/api/live-forecast')),
+                fetchJson(api('/api/hourly-history', hourlyDate ? { date: hourlyDate } : undefined)),
+                fetchJson(api('/api/crossover', crossoverParams())),
             ]);
 
-                          if (dash.status === 'fulfilled') dashboardCache = dash.value;
-              if (liveForecast.status === 'fulfilled') renderLiveForecast(liveForecast.value);
-              else renderLiveForecast({available:false,reason:'Current forecast endpoint unavailable.',points:[]});
+            if (dash.status === 'fulfilled') dashboardCache = dash.value;
+            if (liveForecast.status === 'fulfilled') liveForecastCache = liveForecast.value;
             if (hourly.status === 'fulfilled' && hSeq === hourlySeq) hourlyCache = hourly.value;
             if (cross.status === 'fulfilled' && cSeq === crossoverSeq) crossoverCache = cross.value;
+
+            if (hourlyView === null) {
+                hourlyView = liveForecastCache && liveForecastCache.available ? 'live' : 'history';
+            }
             refreshAllCharts();
 
-                          const results = [dash, hourly, cross, liveForecast];
-            const okCount = results.filter(r => r.status === 'fulfilled').length;
-            const hasWarnings = results.some(r => r.status === 'fulfilled' && r.value && Array.isArray(r.value.errors) && r.value.errors.length);
-            if (badge) {
-                badge.textContent = okCount === 0 ? 'Backend Offline'
-                    : (okCount < 4 || hasWarnings) ? 'Partially Synced'
-                    : 'Data loaded';
-            }
-            if (navBadge && okCount > 0) navBadge.textContent = t('ready');
+            const okCount = [dash, liveForecast, hourly, cross].filter(r => r.status === 'fulfilled').length;
+            setSync(okCount === 0 ? 'offline' : okCount < 4 ? 'partial' : 'ok');
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            const label = document.getElementById('backendLabel');
-            if (label) label.textContent = BASE_URL;
             applyI18n();
             loadLiveData();
             setInterval(loadLiveData, 30000);
