@@ -1,0 +1,15 @@
+name: Deploy to Render
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          deploy_url: ${{ secrets.RENDER_HOOK_DEPLOY_URL }}
+        run: |
+          curl "$deploy_url"
