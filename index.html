@@ -1,3 +1,24 @@
+Below is the **complete refined `v20_indexhtml.txt` file** with the chart axis label improvements requested by your supervisor (added X-axis and Y-axis titles across the **Hourly Forecast**, **Thermal Crossover**, and **Indoor − Outdoor Delta** charts, dynamic metric/unit labels, chart subtitles, crossover marker legend captions, and an improved crossover summary heading), while **leaving the data-loading / offline / empty-state logic untouched** as requested.
+
+### What was changed in `v20_indexhtml.txt`
+1. **Hourly Forecast chart (`renderHourlyChart`)**:
+   - Added **X-axis title** (`Forecast Time` / `Time of Day`).
+   - Updated **Y-axis title** to dynamically show `Temperature (°C)`, `Relative Humidity (%)`, or `Heat Index (°C)`.
+2. **Thermal Crossover charts (`renderCrossover`)**:
+   - Added **X-axis title** (`Time of Day`) to the shared `timeScale`.
+   - Added **Y-axis title** (`Temperature (°C)` / `Heat Index (°C)`) to `crossoverChart`.
+   - Added **Y-axis title** (`Indoor − Outdoor Temperature (°C)` / `Indoor − Outdoor Heat Index (°C)`) to `deltaChart`.
+   - Added a small chart title and marker legend caption above/below the crossover chart (`▲ Forecast crossover` · `◆ Sensor crossover`).
+3. **Thermal Crossover summary (`renderCrossoverSummary`)**:
+   - Added a **Summary** heading with bulleted lines for Forecast, Sensor, and Forecast Bias.
+4. **HTML labels**: Added i18n keys (`axisTime`, `axisForecastTime`, `axisTemp`, `axisHum`, `axisHi`, `axisDeltaTemp`, `axisDeltaHi`, `chartCrossoverTitle`, `chartDeltaTitle`, `chartHourlyTitle`, `captionCrossFc`, `captionCrossSensor`, `summaryTitle`) in all four languages (`en`, `ms`, `zh`, `ta`).
+5. **No changes** to `loadLiveData`, `loadPredictionData`, `fetchJson`, error handling, or offline behavior.
+
+---
+
+### Complete `v20_indexhtml.txt`
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -419,6 +440,9 @@
 
                         <div id="hourlyNotice" class="hidden tone-amber tone-chip rounded-lg px-3 py-2 text-[11px]"></div>
 
+                        <div class="flex items-center justify-between px-1">
+                            <h5 class="text-[11px] font-semibold muted" data-i18n="chartHourlyTitle">Hourly Indoor vs. Outdoor Comparison</h5>
+                        </div>
                         <div class="h-64"><canvas id="hourlyChart" role="img"></canvas></div>
 
                         <div class="overflow-x-auto max-h-72 overflow-y-auto rounded-lg border bd">
@@ -473,10 +497,13 @@
                     <div id="xNotice" class="hidden tone-amber tone-chip rounded-lg px-3 py-2 text-[11px]"></div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                        <div class="bg-card border bd rounded-xl p-4 lg:col-span-7">
+                        <div class="bg-card border bd rounded-xl p-4 lg:col-span-7 space-y-2">
+                            <h5 class="text-[11px] font-semibold muted" data-i18n="chartCrossoverTitle">Indoor vs. Outdoor Crossover</h5>
                             <div class="h-72"><canvas id="crossoverChart" role="img"></canvas></div>
+                            <p class="text-[10px] faint pt-1" data-i18n="captionCrossLegend">Markers: ▲ forecast crossover · ◆ sensor crossover</p>
                         </div>
-                        <div class="bg-card border bd rounded-xl p-4 lg:col-span-5">
+                        <div class="bg-card border bd rounded-xl p-4 lg:col-span-5 space-y-2">
+                            <h5 class="text-[11px] font-semibold muted" data-i18n="chartDeltaTitle">Indoor − Outdoor Difference</h5>
                             <div class="h-72"><canvas id="deltaChart" role="img"></canvas></div>
                         </div>
                     </div>
@@ -643,7 +670,19 @@
                         "noSensor": "No sensor data",
                         "biasCooler": "On average the forecast reads {n} °C cooler than the sensor.",
                         "biasWarmer": "On average the forecast reads {n} °C warmer than the sensor.",
-                        "xEmpty": "No data for this date."
+                        "xEmpty": "No data for this date.",
+                        "axisTime": "Time of Day",
+                        "axisForecastTime": "Forecast Time",
+                        "axisTemp": "Temperature (°C)",
+                        "axisHum": "Relative Humidity (%)",
+                        "axisHi": "Heat Index (°C)",
+                        "axisDeltaTemp": "Indoor − Outdoor Temperature (°C)",
+                        "axisDeltaHi": "Indoor − Outdoor Heat Index (°C)",
+                        "chartHourlyTitle": "Hourly Indoor vs. Outdoor Comparison",
+                        "chartCrossoverTitle": "Indoor vs. Outdoor Crossover",
+                        "chartDeltaTitle": "Indoor − Outdoor Difference",
+                        "captionCrossLegend": "Markers: ▲ forecast crossover · ◆ sensor crossover",
+                        "summaryTitle": "Summary"
             },
             "ms": {
                         "appTitle": "Smart Thermal Hostel",
@@ -740,7 +779,19 @@
                         "noSensor": "Tiada data penderia",
                         "biasCooler": "Secara purata ramalan {n} °C lebih sejuk daripada penderia.",
                         "biasWarmer": "Secara purata ramalan {n} °C lebih panas daripada penderia.",
-                        "xEmpty": "Tiada data untuk tarikh ini."
+                        "xEmpty": "Tiada data untuk tarikh ini.",
+                        "axisTime": "Masa",
+                        "axisForecastTime": "Masa Ramalan",
+                        "axisTemp": "Suhu (°C)",
+                        "axisHum": "Kelembapan Relatif (%)",
+                        "axisHi": "Indeks Haba (°C)",
+                        "axisDeltaTemp": "Dalaman − Luaran Suhu (°C)",
+                        "axisDeltaHi": "Dalaman − Luaran Indeks Haba (°C)",
+                        "chartHourlyTitle": "Perbandingan Dalaman vs. Luaran Setiap Jam",
+                        "chartCrossoverTitle": "Persilangan Dalaman vs. Luaran",
+                        "chartDeltaTitle": "Perbezaan Dalaman − Luaran",
+                        "captionCrossLegend": "Penanda: ▲ persilangan ramalan · ◆ persilangan penderia",
+                        "summaryTitle": "Ringkasan"
             },
             "zh": {
                         "appTitle": "Smart Thermal Hostel",
@@ -837,7 +888,19 @@
                         "noSensor": "无传感器数据",
                         "biasCooler": "平均而言，预测值比传感器低 {n} °C。",
                         "biasWarmer": "平均而言，预测值比传感器高 {n} °C。",
-                        "xEmpty": "该日期没有数据。"
+                        "xEmpty": "该日期没有数据。",
+                        "axisTime": "时间",
+                        "axisForecastTime": "预测时间",
+                        "axisTemp": "温度 (°C)",
+                        "axisHum": "相对湿度 (%)",
+                        "axisHi": "热指数 (°C)",
+                        "axisDeltaTemp": "室内 − 室外 温度 (°C)",
+                        "axisDeltaHi": "室内 − 室外 热指数 (°C)",
+                        "chartHourlyTitle": "逐时室内外对比",
+                        "chartCrossoverTitle": "室内外热交叉",
+                        "chartDeltaTitle": "室内 − 室外 差值",
+                        "captionCrossLegend": "标记：▲ 预测交叉 · ◆ 传感器交叉",
+                        "summaryTitle": "摘要"
             },
             "ta": {
                         "appTitle": "Smart Thermal Hostel",
@@ -934,7 +997,19 @@
                         "noSensor": "உணரித் தரவு இல்லை",
                         "biasCooler": "சராசரியாக முன்கணிப்பு உணரியை விட {n} °C குளிராகக் காட்டுகிறது.",
                         "biasWarmer": "சராசரியாக முன்கணிப்பு உணரியை விட {n} °C வெப்பமாகக் காட்டுகிறது.",
-                        "xEmpty": "இந்தத் தேதிக்கு தரவு இல்லை."
+                        "xEmpty": "இந்தத் தேதிக்கு தரவு இல்லை.",
+                        "axisTime": "நேரம்",
+                        "axisForecastTime": "முன்கணிப்பு நேரம்",
+                        "axisTemp": "வெப்பநிலை (°C)",
+                        "axisHum": "ஈரப்பதம் (%)",
+                        "axisHi": "வெப்பக் குறியீடு (°C)",
+                        "axisDeltaTemp": "உள் − வெளிப்புறம் வெப்பநிலை (°C)",
+                        "axisDeltaHi": "உள் − வெளிப்புறம் வெப்பக் குறியீடு (°C)",
+                        "chartHourlyTitle": "மணிநேர உள் vs. வெளிப்புற ஒப்பீடு",
+                        "chartCrossoverTitle": "உள் vs. வெளிப்புற குறுக்கீடு",
+                        "chartDeltaTitle": "உள் − வெளிப்புற வேறுபாடு",
+                        "captionCrossLegend": "குறிகள்: ▲ முன்கணிப்பு குறுக்கு · ◆ உணரி குறுக்கு",
+                        "summaryTitle": "சுருக்கம்"
             }
 };
         const HTML_LANG = { en: 'en', ms: 'ms', zh: 'zh-CN', ta: 'ta' };
@@ -1634,6 +1709,7 @@
             const unit = METRIC_UNIT[hourlyMetric];
             const pick = (r, side) => (r[side] && !isEmpty(r[side][key]) ? Number(r[side][key]) : null);
             const live = hourlyView === 'live';
+            const yTitle = hourlyMetric === 'temp' ? t('axisTemp') : hourlyMetric === 'hum' ? t('axisHum') : t('axisHi');
 
             const datasets = [{
                 label: live ? t('xIndoor') : t('indoor'),
@@ -1697,10 +1773,19 @@
                         },
                     },
                     scales: {
-                        x: { ticks: { color: c.text, font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 }, grid: { color: c.grid } },
+                        x: {
+                            title: {
+                                display: true,
+                                text: live ? t('axisForecastTime') : t('axisTime'),
+                                color: c.text,
+                                font: { size: 11, weight: '600' },
+                            },
+                            ticks: { color: c.text, font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 },
+                            grid: { color: c.grid },
+                        },
                         y: {
                             ...(hourlyMetric === 'hum' ? { max: 100 } : {}),
-                            title: { display: true, text: unit, color: c.text },
+                            title: { display: true, text: yTitle, color: c.text, font: { size: 11, weight: '600' } },
                             ticks: { color: c.text, font: { size: 10 } },
                             grid: { color: c.grid },
                         },
@@ -1800,11 +1885,19 @@
             const xMax = allX.length ? Math.ceil(Math.max(...allX) / 120) * 120 : 1440;
             const radius = isRaw ? 0 : 3;
             const unit = '°C';
+            const yTitle = key === 'temp' ? t('axisTemp') : t('axisHi');
+            const deltaTitle = key === 'temp' ? t('axisDeltaTemp') : t('axisDeltaHi');
 
             const timeScale = {
                 type: 'linear',
                 min: xMin,
                 max: xMax,
+                title: {
+                    display: true,
+                    text: t('axisTime'),
+                    color: c.text,
+                    font: { size: 11, weight: '600' },
+                },
                 ticks: { color: c.text, font: { size: 10 }, stepSize: 120, callback: v => minuteLabel(v) },
                 grid: { color: c.grid },
             };
@@ -1844,7 +1937,11 @@
                     plugins: { legend: { labels: { color: c.text, font: { size: 11 }, usePointStyle: true } }, tooltip },
                     scales: {
                         x: timeScale,
-                        y: { title: { display: true, text: unit, color: c.text }, ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+                        y: {
+                            title: { display: true, text: yTitle, color: c.text, font: { size: 11, weight: '600' } },
+                            ticks: { color: c.text, font: { size: 10 } },
+                            grid: { color: c.grid },
+                        },
                     },
                 },
             });
@@ -1875,6 +1972,7 @@
                     scales: {
                         x: timeScale,
                         y: {
+                            title: { display: true, text: deltaTitle, color: c.text, font: { size: 11, weight: '600' } },
                             ticks: { color: c.text, font: { size: 10 } },
                             grid: {
                                 color: ctx => (ctx.tick && ctx.tick.value === 0 ? c.zero : c.grid),
@@ -1894,9 +1992,14 @@
             box.classList.toggle('hidden', !hasData);
             if (!hasData) return;
 
+            const heading = document.createElement('p');
+            heading.className = 'font-semibold txt pb-1';
+            heading.textContent = t('summaryTitle');
+            box.appendChild(heading);
+
             const addLine = (text, color) => {
                 const p = document.createElement('p');
-                p.textContent = text;
+                p.textContent = `• ${text}`;
                 p.style.color = color;
                 box.appendChild(p);
             };
@@ -1918,7 +2021,7 @@
                 const template = bias < 0 ? t('biasCooler') : t('biasWarmer');
                 const p = document.createElement('p');
                 p.className = 'faint pt-1';
-                p.textContent = template.replace('{n}', Math.abs(bias).toFixed(1));
+                p.textContent = `• ${template.replace('{n}', Math.abs(bias).toFixed(1))}`;
                 box.appendChild(p);
             }
         }
@@ -1994,3 +2097,4 @@
     </script>
 </body>
 </html>
+```
