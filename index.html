@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Smart Thermal Hostel</title>
+    <meta name="description" content="Smart Thermal Hostel live indoor/outdoor monitoring, forecasts, and AI comfort advisor.">
+    <meta name="theme-color" content="#0b0f19" id="themeColorMeta">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Smart Thermal">
+    <meta name="mobile-web-app-capable" content="yes">
     <script>
         (function () {
             var pref = 'auto';
@@ -11,6 +20,8 @@
             var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
             document.documentElement.classList.toggle('dark', dark);
             document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+            var tc = document.getElementById('themeColorMeta');
+            if (tc) tc.setAttribute('content', dark ? '#0b0f19' : '#f3f5f9');
         })();
     </script>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -55,7 +66,7 @@
             --cyan: #67e8f9;
         }
 
-        body { background: var(--bg); color: var(--text); }
+        body { background: var(--bg); color: var(--text); padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
@@ -205,6 +216,10 @@
                 <h1 class="font-bold txt text-sm tracking-wide" data-i18n="appTitle">Smart Thermal Hostel</h1>
             </div>
             <div class="flex items-center gap-2">
+                <button type="button" id="installBtn" onclick="installPWA()" class="hidden btn-soft px-2.5 py-2 rounded-lg text-xs items-center gap-1 accent-txt" aria-label="Install App">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 4v11"/></svg>
+                    <span>Install</span>
+                </button>
                 <button type="button" onclick="newChat()" class="btn-soft p-2 rounded-lg text-xs flex items-center gap-1">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     <span data-i18n="newChat">New</span>
@@ -311,7 +326,7 @@
     <main class="flex-1 flex flex-col min-h-[70vh] md:h-full overflow-hidden" style="background: var(--bg);">
 
         <div id="page-chat" class="flex-1 flex flex-col h-full overflow-hidden">
-            <header class="h-14 border-b bd flex items-center justify-between px-6 bg-header shrink-0">
+            <header class="min-h-14 py-2 border-b bd flex items-center justify-between px-4 sm:px-6 bg-header shrink-0">
                 <h2 class="text-xs font-medium muted" data-i18n="navChat">AI Chatbot</h2>
                 <button type="button" onclick="openSettings(this)" class="btn-soft hidden md:inline-flex p-2 rounded-lg" data-i18n-aria="settings" aria-label="Settings" aria-haspopup="dialog">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -322,11 +337,11 @@
             </header>
 
             <div id="chatFeed" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4" aria-live="polite"></div>
-            <div id="chips" class="px-6 py-2 flex flex-wrap gap-2 text-xs"></div>
+            <div id="chips" class="px-4 sm:px-6 py-2 flex flex-wrap gap-2 text-xs"></div>
 
             <div class="p-4 md:p-5 border-t bd bg-header">
                 <form id="chatForm" onsubmit="sendMessage(event)" class="max-w-4xl mx-auto relative flex items-center">
-                    <input type="text" id="userInput" required maxlength="1000" autocomplete="off" data-i18n-placeholder="placeholder" class="field w-full rounded-xl px-4 py-3 pr-28 text-xs transition">
+                    <input type="text" id="userInput" required maxlength="1000" autocomplete="off" data-i18n-placeholder="placeholder" class="field w-full rounded-xl px-4 py-3 pr-24 sm:pr-28 text-base md:text-xs transition">
                     <button type="submit" id="sendBtn" class="absolute right-2 px-4 py-1.5 text-white text-xs font-medium rounded-lg transition flex items-center gap-1 hover:opacity-90" style="background: var(--accent);">
                         <span data-i18n="send">Send</span>
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
@@ -336,7 +351,7 @@
         </div>
 
         <div id="page-graph" class="hidden flex-1 flex flex-col h-full overflow-y-auto">
-            <header class="h-14 border-b bd flex items-center justify-between px-6 bg-header shrink-0">
+            <header class="min-h-14 py-2 border-b bd flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 bg-header shrink-0">
                 <h2 class="text-xs font-medium muted" data-i18n="navGraph">Predictions &amp; Analytics</h2>
                 <div class="flex items-center gap-3">
                     <span id="syncStatus" class="hidden sm:inline text-[11px] faint"></span>
@@ -1111,6 +1126,8 @@
             const dark = resolvedTheme() === 'dark';
             document.documentElement.classList.toggle('dark', dark);
             document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+            const tc = document.getElementById('themeColorMeta');
+            if (tc) tc.setAttribute('content', dark ? '#0b0f19' : '#f3f5f9');
             document.querySelectorAll('[data-theme]').forEach(btn => {
                 btn.setAttribute('aria-pressed', String(btn.dataset.theme === themePref));
             });
@@ -1172,7 +1189,13 @@
             $('page-graph').classList.toggle('hidden', !showGraph);
             $('nav-chat').classList.toggle('is-active', !showGraph);
             $('nav-graph').classList.toggle('is-active', showGraph);
-            if (showGraph) loadPredictionData();
+            if (showGraph) {
+                loadPredictionData();
+                if (window.innerWidth < 768) {
+                    const mainEl = document.querySelector('main');
+                    if (mainEl) mainEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
         }
 
         function classifyByHeatIndex(hi) {
@@ -2066,6 +2089,45 @@
 
             const okCount = [dash, liveForecast, hourly, cross].filter(r => r.status === 'fulfilled').length;
             setSync(okCount === 0 ? 'offline' : okCount < 4 ? 'partial' : 'ok');
+        }
+
+        let deferredInstallPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = $('installBtn');
+            if (btn) {
+                btn.classList.remove('hidden');
+                btn.classList.add('flex');
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const btn = $('installBtn');
+            if (btn) {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+        });
+
+        async function installPWA() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            const btn = $('installBtn');
+            if (btn) {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
         }
 
         document.addEventListener('DOMContentLoaded', () => {
